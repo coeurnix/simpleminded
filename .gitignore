@@ -1,0 +1,32 @@
+# Unreal
+Binaries/
+DerivedDataCache/
+Intermediate/
+Saved/
+.vs/
+.vscode/
+.idea/
+*.sln
+*.slnx
+*.suo
+*.opensdf
+*.sdf
+*.VC.db
+*.VC.opendb
+Plugins/*/Binaries/
+Plugins/*/Intermediate/
+
+# Tryll plugin is installed from its release zip (see README); not redistributed here
+Plugins/TryllClient/
+Plugins/TryllMCP/
+Plugins/TryllMetaHumanLipSync/
+
+# Large local model files and runtime state
+TryllStorage/LocalModels/*.gguf
+TryllStorage/models/
+TryllStorage/logs/
+
+# Working files
+SourceArt/**/work/
+*.blend1
+Build/
