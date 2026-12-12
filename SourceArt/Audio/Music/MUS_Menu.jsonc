@@ -1,0 +1,2413 @@
+{
+  "title": "Menu",
+  "meter": "3/4",
+  "tempo": 72,
+  "key": "D minor",
+  "mix": {
+    "tail": 4,
+    "normalize_db": -3,
+    "dynamic_range": 0.55,
+    "reverb": "chamber"
+  },
+  "sections": [
+    {
+      "name": "The contract",
+      "at": "1:1"
+    },
+    {
+      "name": "Sugar",
+      "at": "25:1"
+    },
+    {
+      "name": "Fine print",
+      "at": "33:1"
+    }
+  ],
+  "tracks": [
+    {
+      "name": "solo_clarinet",
+      "instrument": "solo_clarinet",
+      "events": [
+        {
+          "at": 0,
+          "notes": "A3:q. Bb3:e A3:q",
+          "shape": [
+            61,
+            67,
+            61
+          ],
+          "transpose": 0,
+          "gate": 1,
+          "art": "sustains_leg"
+        },
+        {
+          "at": 3,
+          "notes": "G#3:h E3:q",
+          "shape": [
+            59,
+            65,
+            59
+          ],
+          "transpose": 0,
+          "gate": 1,
+          "art": "sustains_leg"
+        },
+        {
+          "at": 6,
+          "notes": "F3:q A3:e C4 Bb3:q",
+          "shape": [
+            64,
+            70,
+            64
+          ],
+          "transpose": 0,
+          "gate": 1,
+          "art": "sustains_leg"
+        },
+        {
+          "at": 9,
+          "notes": "A3:2.5 r:e",
+          "shape": [
+            56,
+            62,
+            47
+          ],
+          "transpose": 0,
+          "gate": 1,
+          "art": "sustains_leg"
+        },
+        {
+          "at": 12,
+          "notes": "D4:q. C#4:e C4:q",
+          "shape": [
+            65,
+            71,
+            65
+          ],
+          "transpose": 0,
+          "gate": 1,
+          "art": "sustains_leg"
+        },
+        {
+          "at": 15,
+          "notes": "Bb3:q A3 G3",
+          "shape": [
+            62,
+            68,
+            62
+          ],
+          "transpose": 0,
+          "gate": 1,
+          "art": "sustains_leg"
+        },
+        {
+          "at": 18,
+          "notes": "F3:q E3 D3",
+          "shape": [
+            59,
+            65,
+            59
+          ],
+          "transpose": 0,
+          "gate": 1,
+          "art": "sustains_leg"
+        },
+        {
+          "at": 21,
+          "notes": "E3:h r:q",
+          "shape": [
+            55,
+            61,
+            46
+          ],
+          "transpose": 0,
+          "gate": 1,
+          "art": "sustains_leg"
+        },
+        {
+          "at": 48,
+          "notes": "A3:q. Bb3:e A3:q",
+          "shape": [
+            66,
+            72,
+            66
+          ],
+          "transpose": 0,
+          "gate": 1,
+          "art": "sustains_leg"
+        },
+        {
+          "at": 51,
+          "notes": "G#3:h E3:q",
+          "shape": [
+            64,
+            70,
+            64
+          ],
+          "transpose": 0,
+          "gate": 1,
+          "art": "sustains_leg"
+        },
+        {
+          "at": 54,
+          "notes": "F3:q A3:e C4 Bb3:q",
+          "shape": [
+            69,
+            75,
+            69
+          ],
+          "transpose": 0,
+          "gate": 1,
+          "art": "sustains_leg"
+        },
+        {
+          "at": 57,
+          "notes": "A3:2.5 r:e",
+          "shape": [
+            61,
+            67,
+            52
+          ],
+          "transpose": 0,
+          "gate": 1,
+          "art": "sustains_leg"
+        },
+        {
+          "at": 60,
+          "notes": "D4:q. C#4:e C4:q",
+          "shape": [
+            70,
+            76,
+            70
+          ],
+          "transpose": 0,
+          "gate": 1,
+          "art": "sustains_leg"
+        },
+        {
+          "at": 63,
+          "notes": "Bb3:q A3 G3",
+          "shape": [
+            67,
+            73,
+            67
+          ],
+          "transpose": 0,
+          "gate": 1,
+          "art": "sustains_leg"
+        },
+        {
+          "at": 66,
+          "notes": "F3:q E3 D3",
+          "shape": [
+            64,
+            70,
+            64
+          ],
+          "transpose": 0,
+          "gate": 1,
+          "art": "sustains_leg"
+        },
+        {
+          "at": 69,
+          "notes": "E3:h r:q",
+          "shape": [
+            60,
+            66,
+            51
+          ],
+          "transpose": 0,
+          "gate": 1,
+          "art": "sustains_leg"
+        },
+        {
+          "at": 72,
+          "notes": "F4:q A4:e G4 A4:q",
+          "shape": [
+            55,
+            72,
+            53
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 75,
+          "notes": "C5:q. A4:e F4:q",
+          "shape": [
+            59,
+            76,
+            57
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 78,
+          "notes": "G4:q G4:e A4 Bb4:q",
+          "shape": [
+            63,
+            80,
+            61
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 81,
+          "notes": "A4:h r:q",
+          "shape": [
+            52,
+            69,
+            50
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 84,
+          "notes": "D5:q C5:e A4 F4:q",
+          "shape": [
+            64,
+            81,
+            62
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 87,
+          "notes": "Bb4:q. A4:e G4:q",
+          "shape": [
+            60,
+            77,
+            58
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 90,
+          "notes": "E4:e F4 G4:q C4",
+          "shape": [
+            56,
+            73,
+            54
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 93,
+          "notes": "F4:h r:q",
+          "shape": [
+            50,
+            67,
+            48
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 96,
+          "notes": "A3:q. Bb3:e A3:q",
+          "shape": [
+            59,
+            65,
+            59
+          ],
+          "transpose": 0,
+          "gate": 1,
+          "art": "sustains_leg"
+        },
+        {
+          "at": 99,
+          "notes": "G#3:h E3:q",
+          "shape": [
+            57,
+            63,
+            57
+          ],
+          "transpose": 0,
+          "gate": 1,
+          "art": "sustains_leg"
+        },
+        {
+          "at": 102,
+          "notes": "F3:q A3:e C4 Bb3:q",
+          "shape": [
+            62,
+            68,
+            62
+          ],
+          "transpose": 0,
+          "gate": 1,
+          "art": "sustains_leg"
+        },
+        {
+          "at": 105,
+          "notes": "A3:2.5 r:e",
+          "shape": [
+            54,
+            60,
+            45
+          ],
+          "transpose": 0,
+          "gate": 1,
+          "art": "sustains_leg"
+        },
+        {
+          "at": 108,
+          "notes": "D4:q. C#4:e C4:q",
+          "shape": [
+            63,
+            69,
+            63
+          ],
+          "transpose": 0,
+          "gate": 1,
+          "art": "sustains_leg"
+        },
+        {
+          "at": 111,
+          "notes": "Bb3:q A3 G3",
+          "shape": [
+            60,
+            66,
+            60
+          ],
+          "transpose": 0,
+          "gate": 1,
+          "art": "sustains_leg"
+        },
+        {
+          "at": 114,
+          "notes": "F3:q E3 D3",
+          "shape": [
+            57,
+            63,
+            57
+          ],
+          "transpose": 0,
+          "gate": 1,
+          "art": "sustains_leg"
+        },
+        {
+          "at": 117,
+          "notes": "E3:h r:q",
+          "shape": [
+            53,
+            59,
+            44
+          ],
+          "transpose": 0,
+          "gate": 1,
+          "art": "sustains_leg"
+        },
+        {
+          "at": 120,
+          "notes": "D5:h C5:q",
+          "shape": [
+            50,
+            67,
+            48
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 123,
+          "notes": "Bb4:h A4:q",
+          "shape": [
+            54,
+            71,
+            52
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 126,
+          "notes": "A4:q F4 D4",
+          "shape": [
+            58,
+            75,
+            56
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 129,
+          "notes": "E4:h r:q",
+          "shape": [
+            47,
+            64,
+            45
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 132,
+          "notes": "Bb4:q A4 G4",
+          "shape": [
+            59,
+            76,
+            57
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 135,
+          "notes": "F4:h D4:q",
+          "shape": [
+            55,
+            72,
+            53
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 138,
+          "notes": "E4:q F4 E4",
+          "shape": [
+            51,
+            68,
+            49
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 141,
+          "notes": "C#4:h r:q",
+          "shape": [
+            45,
+            62,
+            43
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        }
+      ],
+      "volume_db": 4
+    },
+    {
+      "name": "vibraphone",
+      "instrument": "vibraphone",
+      "events": [
+        {
+          "at": 18,
+          "notes": "F5:q A5:e G5 A5:q",
+          "shape": [
+            36,
+            53,
+            34
+          ],
+          "transpose": 0,
+          "gate": 0.76
+        },
+        {
+          "at": 42,
+          "notes": "F5:q A5:e G5 A5:q",
+          "shape": [
+            42,
+            59,
+            40
+          ],
+          "transpose": 0,
+          "gate": 0.76
+        },
+        {
+          "at": 45,
+          "notes": "C6:q. r:e F5:q",
+          "shape": [
+            37,
+            54,
+            35
+          ],
+          "transpose": 0,
+          "gate": 0.64
+        },
+        {
+          "at": 90,
+          "notes": "F5:q A5:e G5 A5:q",
+          "shape": [
+            39,
+            56,
+            37
+          ],
+          "transpose": 0,
+          "gate": 0.76
+        },
+        {
+          "at": 126,
+          "notes": "F5:q A5:e G5 A5:q",
+          "shape": [
+            36,
+            53,
+            34
+          ],
+          "transpose": 0,
+          "gate": 0.76
+        }
+      ],
+      "volume_db": 10
+    },
+    {
+      "name": "solo_english_horn",
+      "instrument": "solo_english_horn",
+      "events": [
+        {
+          "at": 24,
+          "notes": "A3:q. Bb3:e A3:q",
+          "shape": [
+            53,
+            70,
+            51
+          ],
+          "transpose": 12,
+          "gate": 0.94
+        },
+        {
+          "at": 27,
+          "notes": "G#3:h E3:q",
+          "shape": [
+            57,
+            74,
+            55
+          ],
+          "transpose": 12,
+          "gate": 0.94
+        },
+        {
+          "at": 30,
+          "notes": "F3:q A3:e C4 Bb3:q",
+          "shape": [
+            61,
+            78,
+            59
+          ],
+          "transpose": 12,
+          "gate": 0.94
+        },
+        {
+          "at": 33,
+          "notes": "A3:h.",
+          "shape": [
+            50,
+            67,
+            48
+          ],
+          "transpose": 12,
+          "gate": 0.79
+        }
+      ],
+      "volume_db": 1
+    },
+    {
+      "name": "solo_bassoon",
+      "instrument": "solo_bassoon",
+      "events": [
+        {
+          "at": 36,
+          "notes": "D4:q. C#4:e C4:q",
+          "shape": [
+            51,
+            68,
+            49
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 39,
+          "notes": "Bb3:q A3 G3",
+          "shape": [
+            55,
+            72,
+            53
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 42,
+          "notes": "F3:q E3 D3",
+          "shape": [
+            59,
+            76,
+            57
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 45,
+          "notes": "C#3:h r:q",
+          "shape": [
+            48,
+            65,
+            46
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        }
+      ],
+      "volume_db": -6
+    },
+    {
+      "name": "solo_flute",
+      "instrument": "solo_flute",
+      "events": [
+        {
+          "at": 60,
+          "notes": "r:q A5:h",
+          "shape": [
+            43,
+            60,
+            41
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 63,
+          "notes": "G5:q F5 E5",
+          "shape": [
+            47,
+            64,
+            45
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 66,
+          "notes": "D5:h r:q",
+          "shape": [
+            51,
+            68,
+            49
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 69,
+          "notes": "E5:q. r:e r:q",
+          "shape": [
+            40,
+            57,
+            38
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 108,
+          "notes": "r:q F5:q A5",
+          "shape": [
+            45,
+            62,
+            43
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 111,
+          "notes": "G5:h r:q",
+          "shape": [
+            49,
+            66,
+            47
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 114,
+          "notes": "A5:q G5 F5",
+          "shape": [
+            53,
+            70,
+            51
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 117,
+          "notes": "E5:h r:q",
+          "shape": [
+            42,
+            59,
+            40
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        }
+      ],
+      "volume_db": -3
+    },
+    {
+      "name": "marimba",
+      "instrument": "marimba",
+      "events": [
+        {
+          "at": 84,
+          "notes": "D5:q C5:e A4 F4:q",
+          "shape": [
+            51,
+            68,
+            49
+          ],
+          "transpose": -12,
+          "gate": 0.94
+        },
+        {
+          "at": 87,
+          "notes": "Bb4:q. A4:e G4:q",
+          "shape": [
+            55,
+            72,
+            53
+          ],
+          "transpose": -12,
+          "gate": 0.94
+        },
+        {
+          "at": 90,
+          "notes": "E4:e F4 G4:q C4",
+          "shape": [
+            59,
+            76,
+            57
+          ],
+          "transpose": -12,
+          "gate": 0.94
+        },
+        {
+          "at": 93,
+          "notes": "F4:h r:q",
+          "shape": [
+            48,
+            65,
+            46
+          ],
+          "transpose": -12,
+          "gate": 0.94
+        }
+      ],
+      "volume_db": -2
+    },
+    {
+      "name": "celli_a5",
+      "instrument": "celli_a5",
+      "events": [
+        {
+          "at": 0,
+          "notes": "D2:q r:h",
+          "shape": [
+            50,
+            67,
+            48
+          ],
+          "transpose": 0,
+          "gate": 0.94,
+          "art": "pizzicato"
+        },
+        {
+          "at": 3,
+          "notes": "A2:q r:q E3:q",
+          "shape": [
+            50,
+            67,
+            48
+          ],
+          "transpose": 0,
+          "gate": 0.94,
+          "art": "pizzicato"
+        },
+        {
+          "at": 6,
+          "notes": "Bb2:q r:h",
+          "shape": [
+            50,
+            67,
+            48
+          ],
+          "transpose": 0,
+          "gate": 0.94,
+          "art": "pizzicato"
+        },
+        {
+          "at": 9,
+          "notes": "D2:q r:q F3:q",
+          "shape": [
+            50,
+            67,
+            48
+          ],
+          "transpose": 0,
+          "gate": 0.94,
+          "art": "pizzicato"
+        },
+        {
+          "at": 12,
+          "notes": "G2:q r:h",
+          "shape": [
+            50,
+            67,
+            48
+          ],
+          "transpose": 0,
+          "gate": 0.94,
+          "art": "pizzicato"
+        },
+        {
+          "at": 15,
+          "notes": "G2:q r:q G3:q",
+          "shape": [
+            50,
+            67,
+            48
+          ],
+          "transpose": 0,
+          "gate": 0.94,
+          "art": "pizzicato"
+        },
+        {
+          "at": 18,
+          "notes": "D2:q r:h",
+          "shape": [
+            50,
+            67,
+            48
+          ],
+          "transpose": 0,
+          "gate": 0.94,
+          "art": "pizzicato"
+        },
+        {
+          "at": 21,
+          "notes": "A2:h r:q",
+          "shape": [
+            43,
+            60,
+            41
+          ],
+          "transpose": 0,
+          "gate": 0.94,
+          "art": "pizzicato"
+        },
+        {
+          "at": 24,
+          "notes": "D2:q r:h",
+          "shape": [
+            53,
+            70,
+            51
+          ],
+          "transpose": 0,
+          "gate": 0.94,
+          "art": "pizzicato"
+        },
+        {
+          "at": 27,
+          "notes": "A2:q r:q E3:q",
+          "shape": [
+            53,
+            70,
+            51
+          ],
+          "transpose": 0,
+          "gate": 0.94,
+          "art": "pizzicato"
+        },
+        {
+          "at": 30,
+          "notes": "Bb2:q r:h",
+          "shape": [
+            53,
+            70,
+            51
+          ],
+          "transpose": 0,
+          "gate": 0.94,
+          "art": "pizzicato"
+        },
+        {
+          "at": 33,
+          "notes": "D2:q r:q F3:q",
+          "shape": [
+            53,
+            70,
+            51
+          ],
+          "transpose": 0,
+          "gate": 0.94,
+          "art": "pizzicato"
+        },
+        {
+          "at": 36,
+          "notes": "G2:q r:h",
+          "shape": [
+            53,
+            70,
+            51
+          ],
+          "transpose": 0,
+          "gate": 0.94,
+          "art": "pizzicato"
+        },
+        {
+          "at": 39,
+          "notes": "G2:q r:q G3:q",
+          "shape": [
+            53,
+            70,
+            51
+          ],
+          "transpose": 0,
+          "gate": 0.94,
+          "art": "pizzicato"
+        },
+        {
+          "at": 42,
+          "notes": "D2:q r:h",
+          "shape": [
+            53,
+            70,
+            51
+          ],
+          "transpose": 0,
+          "gate": 0.94,
+          "art": "pizzicato"
+        },
+        {
+          "at": 45,
+          "notes": "A2:h r:q",
+          "shape": [
+            46,
+            63,
+            44
+          ],
+          "transpose": 0,
+          "gate": 0.94,
+          "art": "pizzicato"
+        },
+        {
+          "at": 48,
+          "notes": "D2:q r:h",
+          "shape": [
+            59,
+            76,
+            57
+          ],
+          "transpose": 0,
+          "gate": 0.94,
+          "art": "pizzicato"
+        },
+        {
+          "at": 51,
+          "notes": "A2:q r:q E3:q",
+          "shape": [
+            59,
+            76,
+            57
+          ],
+          "transpose": 0,
+          "gate": 0.94,
+          "art": "pizzicato"
+        },
+        {
+          "at": 54,
+          "notes": "Bb2:q r:h",
+          "shape": [
+            59,
+            76,
+            57
+          ],
+          "transpose": 0,
+          "gate": 0.94,
+          "art": "pizzicato"
+        },
+        {
+          "at": 57,
+          "notes": "D2:q r:q F3:q",
+          "shape": [
+            59,
+            76,
+            57
+          ],
+          "transpose": 0,
+          "gate": 0.94,
+          "art": "pizzicato"
+        },
+        {
+          "at": 60,
+          "notes": "G2:q r:h",
+          "shape": [
+            59,
+            76,
+            57
+          ],
+          "transpose": 0,
+          "gate": 0.94,
+          "art": "pizzicato"
+        },
+        {
+          "at": 63,
+          "notes": "G2:q r:q G3:q",
+          "shape": [
+            59,
+            76,
+            57
+          ],
+          "transpose": 0,
+          "gate": 0.94,
+          "art": "pizzicato"
+        },
+        {
+          "at": 66,
+          "notes": "D2:q r:h",
+          "shape": [
+            59,
+            76,
+            57
+          ],
+          "transpose": 0,
+          "gate": 0.94,
+          "art": "pizzicato"
+        },
+        {
+          "at": 69,
+          "notes": "A2:h r:q",
+          "shape": [
+            52,
+            69,
+            50
+          ],
+          "transpose": 0,
+          "gate": 0.94,
+          "art": "pizzicato"
+        },
+        {
+          "at": 72,
+          "notes": "F2:q r:h",
+          "shape": [
+            54,
+            71,
+            52
+          ],
+          "transpose": 0,
+          "gate": 0.94,
+          "art": "pizzicato"
+        },
+        {
+          "at": 75,
+          "notes": "F2:q r:q F3:q",
+          "shape": [
+            54,
+            71,
+            52
+          ],
+          "transpose": 0,
+          "gate": 0.94,
+          "art": "pizzicato"
+        },
+        {
+          "at": 78,
+          "notes": "C2:q r:h",
+          "shape": [
+            54,
+            71,
+            52
+          ],
+          "transpose": 0,
+          "gate": 0.94,
+          "art": "pizzicato"
+        },
+        {
+          "at": 81,
+          "notes": "F2:q r:q F3:q",
+          "shape": [
+            54,
+            71,
+            52
+          ],
+          "transpose": 0,
+          "gate": 0.94,
+          "art": "pizzicato"
+        },
+        {
+          "at": 84,
+          "notes": "Bb2:q r:h",
+          "shape": [
+            54,
+            71,
+            52
+          ],
+          "transpose": 0,
+          "gate": 0.94,
+          "art": "pizzicato"
+        },
+        {
+          "at": 87,
+          "notes": "G2:q r:q G3:q",
+          "shape": [
+            54,
+            71,
+            52
+          ],
+          "transpose": 0,
+          "gate": 0.94,
+          "art": "pizzicato"
+        },
+        {
+          "at": 90,
+          "notes": "C2:q r:h",
+          "shape": [
+            54,
+            71,
+            52
+          ],
+          "transpose": 0,
+          "gate": 0.94,
+          "art": "pizzicato"
+        },
+        {
+          "at": 93,
+          "notes": "F2:h r:q",
+          "shape": [
+            47,
+            64,
+            45
+          ],
+          "transpose": 0,
+          "gate": 0.94,
+          "art": "pizzicato"
+        },
+        {
+          "at": 96,
+          "notes": "D2:q r:h",
+          "shape": [
+            55,
+            72,
+            53
+          ],
+          "transpose": 0,
+          "gate": 0.94,
+          "art": "pizzicato"
+        },
+        {
+          "at": 99,
+          "notes": "A2:q r:q E3:q",
+          "shape": [
+            55,
+            72,
+            53
+          ],
+          "transpose": 0,
+          "gate": 0.94,
+          "art": "pizzicato"
+        },
+        {
+          "at": 102,
+          "notes": "Bb2:q r:h",
+          "shape": [
+            55,
+            72,
+            53
+          ],
+          "transpose": 0,
+          "gate": 0.94,
+          "art": "pizzicato"
+        },
+        {
+          "at": 105,
+          "notes": "D2:q r:q F3:q",
+          "shape": [
+            55,
+            72,
+            53
+          ],
+          "transpose": 0,
+          "gate": 0.94,
+          "art": "pizzicato"
+        },
+        {
+          "at": 108,
+          "notes": "G2:q r:h",
+          "shape": [
+            55,
+            72,
+            53
+          ],
+          "transpose": 0,
+          "gate": 0.94,
+          "art": "pizzicato"
+        },
+        {
+          "at": 111,
+          "notes": "G2:q r:q G3:q",
+          "shape": [
+            55,
+            72,
+            53
+          ],
+          "transpose": 0,
+          "gate": 0.94,
+          "art": "pizzicato"
+        },
+        {
+          "at": 114,
+          "notes": "D2:q r:h",
+          "shape": [
+            55,
+            72,
+            53
+          ],
+          "transpose": 0,
+          "gate": 0.94,
+          "art": "pizzicato"
+        },
+        {
+          "at": 117,
+          "notes": "A2:h r:q",
+          "shape": [
+            48,
+            65,
+            46
+          ],
+          "transpose": 0,
+          "gate": 0.94,
+          "art": "pizzicato"
+        },
+        {
+          "at": 120,
+          "notes": "Bb2:q r:h",
+          "shape": [
+            45,
+            62,
+            43
+          ],
+          "transpose": 0,
+          "gate": 0.94,
+          "art": "pizzicato"
+        },
+        {
+          "at": 123,
+          "notes": "C2:q r:q E3:q",
+          "shape": [
+            45,
+            62,
+            43
+          ],
+          "transpose": 0,
+          "gate": 0.94,
+          "art": "pizzicato"
+        },
+        {
+          "at": 126,
+          "notes": "D2:q r:h",
+          "shape": [
+            45,
+            62,
+            43
+          ],
+          "transpose": 0,
+          "gate": 0.94,
+          "art": "pizzicato"
+        },
+        {
+          "at": 129,
+          "notes": "E2:q r:q G3:q",
+          "shape": [
+            45,
+            62,
+            43
+          ],
+          "transpose": 0,
+          "gate": 0.94,
+          "art": "pizzicato"
+        },
+        {
+          "at": 132,
+          "notes": "G2:q r:h",
+          "shape": [
+            45,
+            62,
+            43
+          ],
+          "transpose": 0,
+          "gate": 0.94,
+          "art": "pizzicato"
+        },
+        {
+          "at": 135,
+          "notes": "Bb2:q r:q F3:q",
+          "shape": [
+            45,
+            62,
+            43
+          ],
+          "transpose": 0,
+          "gate": 0.94,
+          "art": "pizzicato"
+        },
+        {
+          "at": 138,
+          "notes": "A2:q r:h",
+          "shape": [
+            45,
+            62,
+            43
+          ],
+          "transpose": 0,
+          "gate": 0.94,
+          "art": "pizzicato"
+        },
+        {
+          "at": 141,
+          "notes": "A2:h r:q",
+          "shape": [
+            38,
+            55,
+            36
+          ],
+          "transpose": 0,
+          "gate": 0.94,
+          "art": "pizzicato"
+        }
+      ],
+      "volume_db": 0
+    },
+    {
+      "name": "violas_a5",
+      "instrument": "violas_a5",
+      "events": [
+        {
+          "at": 0,
+          "notes": "r:q [F3,A3]:q r:q",
+          "shape": [
+            44,
+            61,
+            42
+          ],
+          "transpose": 0,
+          "gate": 0.67,
+          "art": "pizzicato"
+        },
+        {
+          "at": 3,
+          "notes": "r:q [E3,G3]:q [E3,G3]:q",
+          "shape": [
+            44,
+            61,
+            42
+          ],
+          "transpose": 0,
+          "gate": 0.67,
+          "art": "pizzicato"
+        },
+        {
+          "at": 6,
+          "notes": "r:q [F3,Bb3]:q [F3,Bb3]:q",
+          "shape": [
+            44,
+            61,
+            42
+          ],
+          "transpose": 0,
+          "gate": 0.67,
+          "art": "pizzicato"
+        },
+        {
+          "at": 9,
+          "notes": "r:q [F3,A3]:q r:q",
+          "shape": [
+            44,
+            61,
+            42
+          ],
+          "transpose": 0,
+          "gate": 0.67,
+          "art": "pizzicato"
+        },
+        {
+          "at": 12,
+          "notes": "r:q [G3,Bb3]:q [G3,Bb3]:q",
+          "shape": [
+            44,
+            61,
+            42
+          ],
+          "transpose": 0,
+          "gate": 0.67,
+          "art": "pizzicato"
+        },
+        {
+          "at": 15,
+          "notes": "r:q [G3,Bb3]:q [G3,Bb3]:q",
+          "shape": [
+            44,
+            61,
+            42
+          ],
+          "transpose": 0,
+          "gate": 0.67,
+          "art": "pizzicato"
+        },
+        {
+          "at": 18,
+          "notes": "r:q [F3,A3]:q r:q",
+          "shape": [
+            44,
+            61,
+            42
+          ],
+          "transpose": 0,
+          "gate": 0.67,
+          "art": "pizzicato"
+        },
+        {
+          "at": 24,
+          "notes": "r:q [F3,A3]:q r:q",
+          "shape": [
+            47,
+            64,
+            45
+          ],
+          "transpose": 0,
+          "gate": 0.67,
+          "art": "pizzicato"
+        },
+        {
+          "at": 27,
+          "notes": "r:q [E3,G3]:q [E3,G3]:q",
+          "shape": [
+            47,
+            64,
+            45
+          ],
+          "transpose": 0,
+          "gate": 0.67,
+          "art": "pizzicato"
+        },
+        {
+          "at": 30,
+          "notes": "r:q [F3,Bb3]:q [F3,Bb3]:q",
+          "shape": [
+            47,
+            64,
+            45
+          ],
+          "transpose": 0,
+          "gate": 0.67,
+          "art": "pizzicato"
+        },
+        {
+          "at": 33,
+          "notes": "r:q [F3,A3]:q r:q",
+          "shape": [
+            47,
+            64,
+            45
+          ],
+          "transpose": 0,
+          "gate": 0.67,
+          "art": "pizzicato"
+        },
+        {
+          "at": 36,
+          "notes": "r:q [G3,Bb3]:q [G3,Bb3]:q",
+          "shape": [
+            47,
+            64,
+            45
+          ],
+          "transpose": 0,
+          "gate": 0.67,
+          "art": "pizzicato"
+        },
+        {
+          "at": 39,
+          "notes": "r:q [G3,Bb3]:q [G3,Bb3]:q",
+          "shape": [
+            47,
+            64,
+            45
+          ],
+          "transpose": 0,
+          "gate": 0.67,
+          "art": "pizzicato"
+        },
+        {
+          "at": 42,
+          "notes": "r:q [F3,A3]:q r:q",
+          "shape": [
+            47,
+            64,
+            45
+          ],
+          "transpose": 0,
+          "gate": 0.67,
+          "art": "pizzicato"
+        },
+        {
+          "at": 48,
+          "notes": "r:q [F3,A3]:q r:q",
+          "shape": [
+            53,
+            70,
+            51
+          ],
+          "transpose": 0,
+          "gate": 0.67,
+          "art": "pizzicato"
+        },
+        {
+          "at": 51,
+          "notes": "r:q [E3,G3]:q [E3,G3]:q",
+          "shape": [
+            53,
+            70,
+            51
+          ],
+          "transpose": 0,
+          "gate": 0.67,
+          "art": "pizzicato"
+        },
+        {
+          "at": 54,
+          "notes": "r:q [F3,Bb3]:q [F3,Bb3]:q",
+          "shape": [
+            53,
+            70,
+            51
+          ],
+          "transpose": 0,
+          "gate": 0.67,
+          "art": "pizzicato"
+        },
+        {
+          "at": 57,
+          "notes": "r:q [F3,A3]:q r:q",
+          "shape": [
+            53,
+            70,
+            51
+          ],
+          "transpose": 0,
+          "gate": 0.67,
+          "art": "pizzicato"
+        },
+        {
+          "at": 60,
+          "notes": "r:q [G3,Bb3]:q [G3,Bb3]:q",
+          "shape": [
+            53,
+            70,
+            51
+          ],
+          "transpose": 0,
+          "gate": 0.67,
+          "art": "pizzicato"
+        },
+        {
+          "at": 63,
+          "notes": "r:q [G3,Bb3]:q [G3,Bb3]:q",
+          "shape": [
+            53,
+            70,
+            51
+          ],
+          "transpose": 0,
+          "gate": 0.67,
+          "art": "pizzicato"
+        },
+        {
+          "at": 66,
+          "notes": "r:q [F3,A3]:q r:q",
+          "shape": [
+            53,
+            70,
+            51
+          ],
+          "transpose": 0,
+          "gate": 0.67,
+          "art": "pizzicato"
+        },
+        {
+          "at": 72,
+          "notes": "r:q [F3,A3]:q r:q",
+          "shape": [
+            48,
+            65,
+            46
+          ],
+          "transpose": 0,
+          "gate": 0.67,
+          "art": "pizzicato"
+        },
+        {
+          "at": 75,
+          "notes": "r:q [F3,A3]:q [F3,A3]:q",
+          "shape": [
+            48,
+            65,
+            46
+          ],
+          "transpose": 0,
+          "gate": 0.67,
+          "art": "pizzicato"
+        },
+        {
+          "at": 78,
+          "notes": "r:q [E3,Bb3]:q [E3,Bb3]:q",
+          "shape": [
+            48,
+            65,
+            46
+          ],
+          "transpose": 0,
+          "gate": 0.67,
+          "art": "pizzicato"
+        },
+        {
+          "at": 81,
+          "notes": "r:q [F3,A3]:q r:q",
+          "shape": [
+            48,
+            65,
+            46
+          ],
+          "transpose": 0,
+          "gate": 0.67,
+          "art": "pizzicato"
+        },
+        {
+          "at": 84,
+          "notes": "r:q [F3,Bb3]:q [F3,Bb3]:q",
+          "shape": [
+            48,
+            65,
+            46
+          ],
+          "transpose": 0,
+          "gate": 0.67,
+          "art": "pizzicato"
+        },
+        {
+          "at": 87,
+          "notes": "r:q [G3,Bb3]:q [G3,Bb3]:q",
+          "shape": [
+            48,
+            65,
+            46
+          ],
+          "transpose": 0,
+          "gate": 0.67,
+          "art": "pizzicato"
+        },
+        {
+          "at": 90,
+          "notes": "r:q [E3,Bb3]:q r:q",
+          "shape": [
+            48,
+            65,
+            46
+          ],
+          "transpose": 0,
+          "gate": 0.67,
+          "art": "pizzicato"
+        },
+        {
+          "at": 96,
+          "notes": "r:q [F3,A3]:q r:q",
+          "shape": [
+            49,
+            66,
+            47
+          ],
+          "transpose": 0,
+          "gate": 0.67,
+          "art": "pizzicato"
+        },
+        {
+          "at": 99,
+          "notes": "r:q [E3,G3]:q [E3,G3]:q",
+          "shape": [
+            49,
+            66,
+            47
+          ],
+          "transpose": 0,
+          "gate": 0.67,
+          "art": "pizzicato"
+        },
+        {
+          "at": 102,
+          "notes": "r:q [F3,Bb3]:q [F3,Bb3]:q",
+          "shape": [
+            49,
+            66,
+            47
+          ],
+          "transpose": 0,
+          "gate": 0.67,
+          "art": "pizzicato"
+        },
+        {
+          "at": 105,
+          "notes": "r:q [F3,A3]:q r:q",
+          "shape": [
+            49,
+            66,
+            47
+          ],
+          "transpose": 0,
+          "gate": 0.67,
+          "art": "pizzicato"
+        },
+        {
+          "at": 108,
+          "notes": "r:q [G3,Bb3]:q [G3,Bb3]:q",
+          "shape": [
+            49,
+            66,
+            47
+          ],
+          "transpose": 0,
+          "gate": 0.67,
+          "art": "pizzicato"
+        },
+        {
+          "at": 111,
+          "notes": "r:q [G3,Bb3]:q [G3,Bb3]:q",
+          "shape": [
+            49,
+            66,
+            47
+          ],
+          "transpose": 0,
+          "gate": 0.67,
+          "art": "pizzicato"
+        },
+        {
+          "at": 114,
+          "notes": "r:q [F3,A3]:q r:q",
+          "shape": [
+            49,
+            66,
+            47
+          ],
+          "transpose": 0,
+          "gate": 0.67,
+          "art": "pizzicato"
+        },
+        {
+          "at": 120,
+          "notes": "r:q [F3,Bb3]:q r:q",
+          "shape": [
+            39,
+            56,
+            37
+          ],
+          "transpose": 0,
+          "gate": 0.67,
+          "art": "pizzicato"
+        },
+        {
+          "at": 123,
+          "notes": "r:q [E3,Bb3]:q [E3,Bb3]:q",
+          "shape": [
+            39,
+            56,
+            37
+          ],
+          "transpose": 0,
+          "gate": 0.67,
+          "art": "pizzicato"
+        },
+        {
+          "at": 126,
+          "notes": "r:q [F3,A3]:q [F3,A3]:q",
+          "shape": [
+            39,
+            56,
+            37
+          ],
+          "transpose": 0,
+          "gate": 0.67,
+          "art": "pizzicato"
+        },
+        {
+          "at": 129,
+          "notes": "r:q [G3,Bb3]:q r:q",
+          "shape": [
+            39,
+            56,
+            37
+          ],
+          "transpose": 0,
+          "gate": 0.67,
+          "art": "pizzicato"
+        },
+        {
+          "at": 132,
+          "notes": "r:q [G3,Bb3]:q [G3,Bb3]:q",
+          "shape": [
+            39,
+            56,
+            37
+          ],
+          "transpose": 0,
+          "gate": 0.67,
+          "art": "pizzicato"
+        },
+        {
+          "at": 135,
+          "notes": "r:q [F3,Bb3]:q [F3,Bb3]:q",
+          "shape": [
+            39,
+            56,
+            37
+          ],
+          "transpose": 0,
+          "gate": 0.67,
+          "art": "pizzicato"
+        },
+        {
+          "at": 138,
+          "notes": "r:q [E3,G3]:q r:q",
+          "shape": [
+            39,
+            56,
+            37
+          ],
+          "transpose": 0,
+          "gate": 0.67,
+          "art": "pizzicato"
+        }
+      ],
+      "volume_db": 1
+    },
+    {
+      "name": "piano",
+      "instrument": "piano",
+      "events": [
+        {
+          "at": 0,
+          "notes": "D2:2.6",
+          "shape": [
+            46,
+            63,
+            44
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 48,
+          "notes": "D2:2.6",
+          "shape": [
+            46,
+            63,
+            44
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 96,
+          "notes": "D2:2.6",
+          "shape": [
+            46,
+            63,
+            44
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 138,
+          "notes": "A2:2.6",
+          "shape": [
+            46,
+            63,
+            44
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        }
+      ],
+      "volume_db": -8
+    },
+    {
+      "name": "harp",
+      "instrument": "harp",
+      "events": [
+        {
+          "at": 9,
+          "notes": "r:q F3:e A3 D4:q",
+          "shape": [
+            40,
+            57,
+            38
+          ],
+          "transpose": 12,
+          "gate": 0.94
+        },
+        {
+          "at": 21,
+          "notes": "r:q E3:e G3 C#4:q",
+          "shape": [
+            40,
+            57,
+            38
+          ],
+          "transpose": 12,
+          "gate": 0.94
+        },
+        {
+          "at": 33,
+          "notes": "r:q F3:e A3 D4:q",
+          "shape": [
+            40,
+            57,
+            38
+          ],
+          "transpose": 12,
+          "gate": 0.94
+        },
+        {
+          "at": 45,
+          "notes": "r:q E3:e G3 C#4:q",
+          "shape": [
+            40,
+            57,
+            38
+          ],
+          "transpose": 12,
+          "gate": 0.94
+        },
+        {
+          "at": 57,
+          "notes": "r:q F3:e A3 D4:q",
+          "shape": [
+            40,
+            57,
+            38
+          ],
+          "transpose": 12,
+          "gate": 0.94
+        },
+        {
+          "at": 69,
+          "notes": "r:q E3:e G3 C#4:q",
+          "shape": [
+            40,
+            57,
+            38
+          ],
+          "transpose": 12,
+          "gate": 0.94
+        },
+        {
+          "at": 72,
+          "notes": "r:q F3:e A3 C4:q",
+          "shape": [
+            54,
+            71,
+            52
+          ],
+          "transpose": 12,
+          "gate": 0.94
+        },
+        {
+          "at": 75,
+          "notes": "r:q F3:e A3 C4:q",
+          "shape": [
+            54,
+            71,
+            52
+          ],
+          "transpose": 12,
+          "gate": 0.94
+        },
+        {
+          "at": 78,
+          "notes": "r:q E3:e Bb3 C4:q",
+          "shape": [
+            54,
+            71,
+            52
+          ],
+          "transpose": 12,
+          "gate": 0.94
+        },
+        {
+          "at": 81,
+          "notes": "r:q F3:e A3 C4:q",
+          "shape": [
+            54,
+            71,
+            52
+          ],
+          "transpose": 12,
+          "gate": 0.94
+        },
+        {
+          "at": 84,
+          "notes": "r:q F3:e Bb3 D4:q",
+          "shape": [
+            54,
+            71,
+            52
+          ],
+          "transpose": 12,
+          "gate": 0.94
+        },
+        {
+          "at": 87,
+          "notes": "r:q G3:e Bb3 D4:q",
+          "shape": [
+            54,
+            71,
+            52
+          ],
+          "transpose": 12,
+          "gate": 0.94
+        },
+        {
+          "at": 90,
+          "notes": "r:q E3:e Bb3 C4:q",
+          "shape": [
+            54,
+            71,
+            52
+          ],
+          "transpose": 12,
+          "gate": 0.94
+        },
+        {
+          "at": 93,
+          "notes": "r:q F3:e A3 C4:q",
+          "shape": [
+            54,
+            71,
+            52
+          ],
+          "transpose": 12,
+          "gate": 0.94
+        },
+        {
+          "at": 105,
+          "notes": "r:q F3:e A3 D4:q",
+          "shape": [
+            40,
+            57,
+            38
+          ],
+          "transpose": 12,
+          "gate": 0.94
+        },
+        {
+          "at": 117,
+          "notes": "r:q E3:e G3 C#4:q",
+          "shape": [
+            40,
+            57,
+            38
+          ],
+          "transpose": 12,
+          "gate": 0.94
+        },
+        {
+          "at": 129,
+          "notes": "r:q G3:e Bb3 D4:q",
+          "shape": [
+            40,
+            57,
+            38
+          ],
+          "transpose": 12,
+          "gate": 0.94
+        },
+        {
+          "at": 141,
+          "notes": "r:q E3:e G3 C#4:q",
+          "shape": [
+            40,
+            57,
+            38
+          ],
+          "transpose": 12,
+          "gate": 0.94
+        }
+      ],
+      "volume_db": 4
+    },
+    {
+      "name": "female_choir",
+      "instrument": "female_choir",
+      "events": [
+        {
+          "at": 24,
+          "notes": "D4:5.5",
+          "shape": [
+            31,
+            48,
+            29
+          ],
+          "transpose": 0,
+          "gate": 0.94,
+          "art": "sustains_ooh"
+        },
+        {
+          "at": 36,
+          "notes": "D4:5.5",
+          "shape": [
+            31,
+            48,
+            29
+          ],
+          "transpose": 0,
+          "gate": 0.94,
+          "art": "sustains_ooh"
+        },
+        {
+          "at": 48,
+          "notes": "D4:5.5",
+          "shape": [
+            31,
+            48,
+            29
+          ],
+          "transpose": 0,
+          "gate": 0.94,
+          "art": "sustains_ooh"
+        },
+        {
+          "at": 60,
+          "notes": "D4:5.5",
+          "shape": [
+            31,
+            48,
+            29
+          ],
+          "transpose": 0,
+          "gate": 0.94,
+          "art": "sustains_ooh"
+        },
+        {
+          "at": 96,
+          "notes": "D4:5.5",
+          "shape": [
+            31,
+            48,
+            29
+          ],
+          "transpose": 0,
+          "gate": 0.94,
+          "art": "sustains_ooh"
+        },
+        {
+          "at": 108,
+          "notes": "D4:5.5",
+          "shape": [
+            31,
+            48,
+            29
+          ],
+          "transpose": 0,
+          "gate": 0.94,
+          "art": "sustains_ooh"
+        }
+      ],
+      "volume_db": -4
+    },
+    {
+      "name": "violins_a8",
+      "instrument": "violins_a8",
+      "events": [
+        {
+          "at": 48,
+          "notes": "r:h D4:e A3",
+          "shape": [
+            41,
+            58,
+            39
+          ],
+          "transpose": 12,
+          "gate": 0.6,
+          "art": "spiccato"
+        },
+        {
+          "at": 51,
+          "notes": "r:h C#4:e G3",
+          "shape": [
+            41,
+            58,
+            39
+          ],
+          "transpose": 12,
+          "gate": 0.6,
+          "art": "spiccato"
+        },
+        {
+          "at": 54,
+          "notes": "r:h D4:e Bb3",
+          "shape": [
+            41,
+            58,
+            39
+          ],
+          "transpose": 12,
+          "gate": 0.6,
+          "art": "spiccato"
+        },
+        {
+          "at": 57,
+          "notes": "r:h D4:e A3",
+          "shape": [
+            41,
+            58,
+            39
+          ],
+          "transpose": 12,
+          "gate": 0.6,
+          "art": "spiccato"
+        },
+        {
+          "at": 60,
+          "notes": "r:h D4:e Bb3",
+          "shape": [
+            41,
+            58,
+            39
+          ],
+          "transpose": 12,
+          "gate": 0.6,
+          "art": "spiccato"
+        },
+        {
+          "at": 63,
+          "notes": "r:h D4:e Bb3",
+          "shape": [
+            41,
+            58,
+            39
+          ],
+          "transpose": 12,
+          "gate": 0.6,
+          "art": "spiccato"
+        },
+        {
+          "at": 66,
+          "notes": "r:h D4:e A3",
+          "shape": [
+            41,
+            58,
+            39
+          ],
+          "transpose": 12,
+          "gate": 0.6,
+          "art": "spiccato"
+        },
+        {
+          "at": 96,
+          "notes": "r:h D4:e A3",
+          "shape": [
+            41,
+            58,
+            39
+          ],
+          "transpose": 12,
+          "gate": 0.6,
+          "art": "spiccato"
+        },
+        {
+          "at": 99,
+          "notes": "r:h C#4:e G3",
+          "shape": [
+            41,
+            58,
+            39
+          ],
+          "transpose": 12,
+          "gate": 0.6,
+          "art": "spiccato"
+        },
+        {
+          "at": 102,
+          "notes": "r:h D4:e Bb3",
+          "shape": [
+            41,
+            58,
+            39
+          ],
+          "transpose": 12,
+          "gate": 0.6,
+          "art": "spiccato"
+        },
+        {
+          "at": 105,
+          "notes": "r:h D4:e A3",
+          "shape": [
+            41,
+            58,
+            39
+          ],
+          "transpose": 12,
+          "gate": 0.6,
+          "art": "spiccato"
+        },
+        {
+          "at": 108,
+          "notes": "r:h D4:e Bb3",
+          "shape": [
+            41,
+            58,
+            39
+          ],
+          "transpose": 12,
+          "gate": 0.6,
+          "art": "spiccato"
+        },
+        {
+          "at": 111,
+          "notes": "r:h D4:e Bb3",
+          "shape": [
+            41,
+            58,
+            39
+          ],
+          "transpose": 12,
+          "gate": 0.6,
+          "art": "spiccato"
+        },
+        {
+          "at": 114,
+          "notes": "r:h D4:e A3",
+          "shape": [
+            41,
+            58,
+            39
+          ],
+          "transpose": 12,
+          "gate": 0.6,
+          "art": "spiccato"
+        }
+      ],
+      "volume_db": 1
+    }
+  ]
+}

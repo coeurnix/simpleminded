@@ -1,0 +1,51 @@
+{
+  "title": "CallConnected",
+  "meter": "3/4",
+  "tempo": 144,
+  "key": "F major",
+  "mix": {
+    "tail": 2,
+    "normalize_db": -3,
+    "dynamic_range": 0.55,
+    "reverb": "chamber"
+  },
+  "sections": [],
+  "tracks": [
+    {
+      "name": "vibraphone",
+      "instrument": "vibraphone",
+      "events": [
+        {
+          "at": 0,
+          "notes": "F5:q A5:e G5 A5:q",
+          "shape": [
+            47,
+            64,
+            45
+          ],
+          "transpose": 0,
+          "gate": 0.76
+        }
+      ],
+      "volume_db": -3
+    },
+    {
+      "name": "harp",
+      "instrument": "harp",
+      "events": [
+        {
+          "at": 0,
+          "notes": "F3:e C4 A4:q [F5,C5]:q",
+          "shape": [
+            51,
+            68,
+            49
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        }
+      ],
+      "volume_db": 2
+    }
+  ]
+}

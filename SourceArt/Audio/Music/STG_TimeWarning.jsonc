@@ -1,0 +1,52 @@
+{
+  "title": "TimeWarning",
+  "meter": "3/4",
+  "tempo": 76,
+  "key": "D minor",
+  "mix": {
+    "tail": 2,
+    "normalize_db": -3,
+    "dynamic_range": 0.55,
+    "reverb": "hall"
+  },
+  "sections": [],
+  "tracks": [
+    {
+      "name": "tubular_bells",
+      "instrument": "tubular_bells",
+      "events": [
+        {
+          "at": 0,
+          "notes": "F3:h.",
+          "shape": [
+            71,
+            88,
+            69
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        }
+      ],
+      "volume_db": 0
+    },
+    {
+      "name": "organ",
+      "instrument": "organ",
+      "events": [
+        {
+          "at": 0,
+          "notes": "[D2,A2,F3,C#4]:h.",
+          "shape": [
+            41,
+            58,
+            39
+          ],
+          "transpose": 0,
+          "gate": 0.94,
+          "art": "full_sustains"
+        }
+      ],
+      "volume_db": -12
+    }
+  ]
+}

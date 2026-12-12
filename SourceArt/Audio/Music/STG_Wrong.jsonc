@@ -1,0 +1,52 @@
+{
+  "title": "Wrong",
+  "meter": "3/4",
+  "tempo": 105,
+  "key": "D minor",
+  "mix": {
+    "tail": 2,
+    "normalize_db": -3,
+    "dynamic_range": 0.55,
+    "reverb": "hall"
+  },
+  "sections": [],
+  "tracks": [
+    {
+      "name": "solo_bassoon",
+      "instrument": "solo_bassoon",
+      "events": [
+        {
+          "at": 0,
+          "notes": "F3:q A3:e Ab3 G3:q Gb3:e F3 E3:h",
+          "shape": [
+            73,
+            90,
+            71
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        }
+      ],
+      "volume_db": 0
+    },
+    {
+      "name": "celli_a5",
+      "instrument": "celli_a5",
+      "events": [
+        {
+          "at": 0,
+          "notes": "F2:q r:h C2:q E2:q",
+          "shape": [
+            80,
+            97,
+            78
+          ],
+          "transpose": 0,
+          "gate": 0.94,
+          "art": "pizzicato"
+        }
+      ],
+      "volume_db": 7
+    }
+  ]
+}

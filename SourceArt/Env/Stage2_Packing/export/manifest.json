@@ -1,0 +1,114 @@
+{
+  "Keypad": {
+    "file": "SM_Keypad.glb",
+    "objects": [
+      "KeypadBody",
+      "Legends",
+      "KeypadLED"
+    ],
+    "min": [
+      -0.06,
+      -0.0391,
+      -0.09
+    ],
+    "max": [
+      0.06,
+      0.0,
+      0.09
+    ],
+    "points": {
+      "mount": [
+        21.8,
+        1.95,
+        1.4
+      ],
+      "specified": [
+        21.9,
+        1.95,
+        1.4
+      ],
+      "stand": [
+        21.1,
+        1.95,
+        0
+      ]
+    },
+    "triangles": 2892
+  },
+  "Whiteboard": {
+    "file": "SM_Whiteboard.glb",
+    "objects": [
+      "WhiteboardFrame",
+      "ShiftNotes"
+    ],
+    "min": [
+      -0.9,
+      -0.1145,
+      -0.55
+    ],
+    "max": [
+      0.9,
+      0.0,
+      0.55
+    ],
+    "points": {
+      "mount": [
+        12,
+        -4.8,
+        1.55
+      ],
+      "specified": [
+        12,
+        -5,
+        1.55
+      ],
+      "stand": [
+        12,
+        -4,
+        0
+      ]
+    },
+    "triangles": 2262
+  },
+  "PackingFloor": {
+    "file": "SM_PackingFloor.glb",
+    "objects": [
+      "Hall",
+      "Wayfinding",
+      "RoofServices",
+      "RollerLines",
+      "TaffyFreight",
+      "StretchFilm",
+      "JellyBeans",
+      "TimeStationAndWrapper"
+    ],
+    "min": [
+      8.0,
+      -5.0,
+      0.0
+    ],
+    "max": [
+      22.0,
+      5.0,
+      6.0
+    ],
+    "points": {
+      "entry": [
+        8.1,
+        0,
+        0
+      ],
+      "exit": [
+        21.9,
+        3,
+        0
+      ],
+      "clockStand": [
+        8.95,
+        -2.15,
+        0
+      ]
+    },
+    "triangles": 85626
+  }
+}

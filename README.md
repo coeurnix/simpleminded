@@ -1,5 +1,52 @@
 # Simpleminded
 
-A voice-driven Unreal Engine 5.8 puzzle game made with the [Tryll Engine](https://tryllengine.com/) for the AI Companion Jam.
+You have been pouring water in Hell for 412 years. Tonight the Overseer offers you one phone call at a time and thirty minutes to earn your way out.
 
-(Work in progress — full README to follow.)
+Fud is asleep on a couch inside the Sugarbelle Candy Co. factory. You can read the signs on the security cameras. He can reach the controls. He also has good reason to be afraid of Mr. Grubb. Listen to him, remember who matters to him, and help him get out.
+
+Made with [Tryll Engine](https://tryllengine.com/) for the [AI Companion Jam](https://itch.io/jam/tryll-engine).
+
+## Play on Windows
+
+Extract the whole Windows folder to a writable location. Keep the folders together and run `Simpleminded.exe`. Check the five local services under **Audio & Tryll setup**. The microphone test is optional. You can finish the entire game by typing.
+
+| Control | What it does |
+|---|---|
+| C | Call this room, or hang up. Let the phone ring while Fud walks to it. |
+| Hold Space | Talk while connected. Release to send. Hold to skip during a film. |
+| Enter | Type to Fud, then press Enter again to send. |
+| 1, 2, 3 or Tab | Switch cameras in the current room. |
+| Right-drag or WASD | Pan the camera. |
+| Mouse wheel | Zoom in to read small signs. |
+| H | Hear the Overseer's hint again. |
+| Esc | Pause, review the call log, adjust volume or save and leave. |
+
+Try asking Fud what he can see. Give one instruction at a time. He often puts the receiver down to do something and returns to report what happened. Call the next room when he goes through a door. The phone and your patience are both part of the puzzle.
+
+## How the companion works
+
+Tryll runs the conversation locally. Parakeet transcribes a push-to-talk utterance. Typed input enters the same workflow. A MiniLM intent classifier compares the request with a room-specific knowledge base. Qwen uses Fud's character, the current scene and his experiences to answer. An action-specific grammar keeps promises consistent with his willingness to act. For numbers and lever colours he reads the instruction back before moving. Unreal checks the puzzle state and sends the result to Tryll. Pocket TTS speaks in Fud's voice and the game reveals captions as he speaks.
+
+Fud can remember an encouraging caller across room changes. His relationship with you changes whether he needs reassurance in the control room. The latest calls are available in the pause menu for the current session. Development logs can contain dialogue and transcripts. Treat those logs as private.
+
+## Build from source
+
+Use Unreal Engine 5.8 for Win64, Visual Studio C++ tools, Git LFS and the Tryll Client 0.11.0 plugin installed in `Plugins/TryllClient`, including its pinned server. Fetch the LFS objects before opening the project. The project does not distribute the plugin or model weights in git.
+
+1. Put `Qwen3.5-9B-abliterated-Q4_K_M.gguf` from [Abiray](https://huggingface.co/Abiray/Qwen3.5-9B-abliterated-GGUF) in `TryllStorage/LocalModels/qwen35-9b-abliterated/`. The project catalogue is `Tryll/simpleminded-models.json`.
+2. Use Tryll Model Manager to install the four support models named in `Config/DefaultGame.ini`. Keep the project storage directory at `TryllStorage`.
+3. Build the `SimplemindedEditor` target in Development, then open `Simpleminded.uproject`. The startup map is `/Game/Maps/L_MainMenu`.
+4. For a local Windows build, close the game, editor and server, set `UE_ROOT` to the UE installation directory, and run `python Tools/package.py` with Python 3.11 or later. This prepares all four intent indexes for Tryll's build-time bake, stages the Production manifest, and verifies the files under `Saved/StagedBuilds/Windows`. That output includes local model weights. Keep it out of source control.
+
+The script book is `Content/Script/fud_script.json`. After editing, run the editor executable with the full project path and `/Game/Maps/L_Factory -game -windowed -smbench -unattended`. Read the `[BENCH]` rows in `Saved/Logs/Simpleminded.log`. Add `-smtrust` for the encouraging caller. Use `-smtest -smrescue` for a scripted rescue, `-smtour` for camera checks and `-smpreview -smwalk` for route checks. These switches suppress save writes. Run one game at a time.
+
+## Credits and licences
+
+- Game design, programming, art direction and score by Coeurnix. The project code is available under the [MIT licence](LICENSE). Third-party works retain their own terms.
+- [Unreal Engine](https://www.unrealengine.com/) by Epic Games, [Tryll Engine](https://tryllengine.com/) for local inference, speech, intent classification and conversation workflows.
+- Language model by [Abiray](https://huggingface.co/Abiray/Qwen3.5-9B-abliterated-GGUF), based on Qwen3.5 9B. Intent embeddings use [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2).
+- [Pocket TTS](https://huggingface.co/kyutai/pocket-tts) by Kyutai and [Parakeet TDT 0.6B v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) by NVIDIA, credited under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The game uses quantized speech models with sherpa-onnx and custom voice references for Fud. [Silero VAD](https://github.com/snakers4/silero-vad) provides voice activity detection.
+- Fud uses the [Microsoft Rocketbox Avatar Library](https://github.com/microsoft/Microsoft-Rocketbox). The game uses the character and animations converted for Unreal.
+- Creepster by Sideshow, VT323 by Peter Hull and Barlow by Jeremy Tribby. SIL Open Font License files are included in `Content/Fonts`.
+- Environments made with Blender. Cinematic production used WanGP, Qwen Image 2.1, Wan 2.2, Qwen3-TTS and FFmpeg.
+- Original music composed with Symphonizer and rendered with Orchestral Tools instruments. See [the music notes](SourceArt/Audio/Music/MUSIC.md) for scores, cue timings and loop points. The instruments and sample libraries are separate products.

@@ -1,0 +1,345 @@
+{
+  "files": [
+    {
+      "file": "SM_HellSky.glb",
+      "objects": [
+        "SM_HellSky_Caldera"
+      ],
+      "triangles": 88,
+      "bounds": {
+        "min": [
+          -42.0,
+          -29.0,
+          -17.0
+        ],
+        "max": [
+          42.0,
+          13.0,
+          25.0
+        ]
+      }
+    },
+    {
+      "file": "SM_HellLine.glb",
+      "objects": [
+        "SM_HellLine_Mill scale",
+        "SM_HellLine_Blackened steel",
+        "SM_HellLine_Mill scale.001",
+        "SM_HellLine_Mill scale.002",
+        "SM_HellLine_Old bronze",
+        "SM_HellLine_Crystal",
+        "SM_HellLine_Mill scale.003",
+        "SM_HellLine_Polished lip",
+        "SM_HellLine_Pewter",
+        "SM_HellLine_Mill scale.004",
+        "SM_HellLine_Cinder"
+      ],
+      "triangles": 114416,
+      "bounds": {
+        "min": [
+          -30.371,
+          -27.5,
+          -7.0
+        ],
+        "max": [
+          30.371,
+          13.5,
+          13.64
+        ]
+      }
+    },
+    {
+      "file": "SM_Stairway.glb",
+      "objects": [
+        "SM_Stairway_Calacatta",
+        "SM_Stairway_Halo",
+        "SM_Stairway_Calacatta.001",
+        "SM_Stairway_Sunrise"
+      ],
+      "triangles": 9114,
+      "bounds": {
+        "min": [
+          -21.0,
+          -23.0,
+          -14.0
+        ],
+        "max": [
+          21.0,
+          -2.5,
+          28.0
+        ]
+      }
+    }
+  ],
+  "units": "meters Z up",
+  "eye": [
+    0,
+    0,
+    1.65
+  ],
+  "stair_start": [
+    0,
+    -2.5,
+    0
+  ],
+  "stair_top": [
+    0,
+    -21.7,
+    10.8
+  ],
+  "lights": [
+    {
+      "position": [
+        -0.7,
+        0.23,
+        2.8
+      ],
+      "rgb": [
+        1,
+        0.68,
+        0.39
+      ],
+      "watts": 48,
+      "radius_or_size": 1,
+      "target": [
+        0,
+        1,
+        1
+      ]
+    },
+    {
+      "position": [
+        0.5,
+        2,
+        2.1
+      ],
+      "rgb": [
+        1,
+        0.8,
+        0.58
+      ],
+      "watts": 52,
+      "radius_or_size": 0.7,
+      "target": [
+        0,
+        1,
+        1
+      ]
+    },
+    {
+      "position": [
+        -3,
+        3,
+        -1
+      ],
+      "rgb": [
+        1,
+        0.063,
+        0.006
+      ],
+      "watts": 385,
+      "radius_or_size": 1,
+      "target": null
+    },
+    {
+      "position": [
+        -3,
+        -4,
+        -1
+      ],
+      "rgb": [
+        1,
+        0.063,
+        0.006
+      ],
+      "watts": 385,
+      "radius_or_size": 1,
+      "target": null
+    },
+    {
+      "position": [
+        -3,
+        -10,
+        -1
+      ],
+      "rgb": [
+        1,
+        0.063,
+        0.006
+      ],
+      "watts": 385,
+      "radius_or_size": 1,
+      "target": null
+    },
+    {
+      "position": [
+        -3,
+        -16,
+        -1
+      ],
+      "rgb": [
+        1,
+        0.063,
+        0.006
+      ],
+      "watts": 385,
+      "radius_or_size": 1,
+      "target": null
+    },
+    {
+      "position": [
+        3,
+        3,
+        -1
+      ],
+      "rgb": [
+        1,
+        0.063,
+        0.006
+      ],
+      "watts": 385,
+      "radius_or_size": 1,
+      "target": null
+    },
+    {
+      "position": [
+        3,
+        -4,
+        -1
+      ],
+      "rgb": [
+        1,
+        0.063,
+        0.006
+      ],
+      "watts": 385,
+      "radius_or_size": 1,
+      "target": null
+    },
+    {
+      "position": [
+        3,
+        -10,
+        -1
+      ],
+      "rgb": [
+        1,
+        0.063,
+        0.006
+      ],
+      "watts": 385,
+      "radius_or_size": 1,
+      "target": null
+    },
+    {
+      "position": [
+        3,
+        -16,
+        -1
+      ],
+      "rgb": [
+        1,
+        0.063,
+        0.006
+      ],
+      "watts": 385,
+      "radius_or_size": 1,
+      "target": null
+    },
+    {
+      "position": [
+        0,
+        -6,
+        4.0
+      ],
+      "rgb": [
+        1,
+        0.68,
+        0.39
+      ],
+      "watts": 200.0,
+      "radius_or_size": 3,
+      "target": [
+        0,
+        -3,
+        0.4
+      ]
+    },
+    {
+      "position": [
+        0,
+        -10,
+        6.24
+      ],
+      "rgb": [
+        1,
+        0.68,
+        0.39
+      ],
+      "watts": 324.0,
+      "radius_or_size": 3,
+      "target": [
+        0,
+        -7,
+        2.64
+      ]
+    },
+    {
+      "position": [
+        0,
+        -14,
+        8.48
+      ],
+      "rgb": [
+        1,
+        0.68,
+        0.39
+      ],
+      "watts": 524.8800000000001,
+      "radius_or_size": 3,
+      "target": [
+        0,
+        -11,
+        4.880000000000001
+      ]
+    },
+    {
+      "position": [
+        0,
+        -18,
+        10.72
+      ],
+      "rgb": [
+        1,
+        0.68,
+        0.39
+      ],
+      "watts": 850.3056000000001,
+      "radius_or_size": 3,
+      "target": [
+        0,
+        -15,
+        7.120000000000001
+      ]
+    },
+    {
+      "position": [
+        0,
+        -22,
+        12.96
+      ],
+      "rgb": [
+        1,
+        0.68,
+        0.39
+      ],
+      "watts": 1377.4950720000004,
+      "radius_or_size": 3,
+      "target": [
+        0,
+        -19,
+        9.360000000000001
+      ]
+    }
+  ]
+}

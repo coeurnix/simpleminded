@@ -22,7 +22,8 @@ Plugins/TryllMCP/
 Plugins/TryllMetaHumanLipSync/
 
 # Large local model files and runtime state
-TryllStorage/LocalModels/*.gguf
+TryllStorage/LocalModels/**
+TryllStorage/Simpleminded/**
 TryllStorage/models/
 TryllStorage/logs/
 
@@ -30,3 +31,23 @@ TryllStorage/logs/
 SourceArt/**/work/
 *.blend1
 Build/
+
+# Codex job logs (large, machine-specific)
+SourceArt/**/codex_log.txt
+SourceArt/**/codex_*_log.txt
+SourceArt/**/test.log
+
+# Rejected GPT-image keyframes (kept locally for reference only)
+SourceArt/Cinematics/keyframes_gpt_rejected/
+
+# Local working renders, re-export caches and alternative takes
+SourceArt/Cinematics/renders/
+SourceArt/Cinematics/retakes/
+SourceArt/Cinematics/audio/retakes/
+SourceArt/Env/Stage10_Ending/export_pot/
+SourceArt/Env/Stage11_Booth/export_pot/
+__pycache__/
+*.pyc
+
+# Locally staged Tryll runtime
+/Server/

@@ -1,0 +1,910 @@
+{
+  "stages": {
+    "common": [
+      {
+        "id": "common.greeting",
+        "action": null,
+        "examples": [
+          "hello",
+          "hey fud",
+          "who is this",
+          "hi who am I talking to",
+          "what's your name",
+          "is that you fud",
+          "hello anybody there",
+          "yo who picked up",
+          "uh hi are you fud",
+          "introduce yourself",
+          "who the hell are you",
+          "helo there",
+          "am I speaking to fud",
+          "hey buddy can you hear me",
+          "hello this is the ghost calling",
+          "wake up Fud, can you hear my voice on the phone?",
+          "hello buddy are you awake in there",
+          "hey pal you awake over there"
+        ],
+        "lines": [
+          "Howdy, ghost! Fud here, with both ears on duty.",
+          "It's Fud. Golly, I never had a ghost call me personal before.",
+          "Hello there! I'm Fud. Do I call you Your Spookiness?",
+          "Fud speaking, Sugarbelle Candy Company. I ain't on the payroll, mind you."
+        ],
+        "note": "Introductions and identity."
+      },
+      {
+        "id": "common.wellbeing",
+        "action": null,
+        "examples": [
+          "how are you",
+          "you okay buddy",
+          "how you doing",
+          "are you feeling alright",
+          "you good fud",
+          "how's it going",
+          "how do you feel tonight",
+          "are you scared",
+          "you feeling sick",
+          "how ya doin",
+          "you holding up okay in there",
+          "uh is everything alright with you",
+          "how's your stomach",
+          "you all right man"
+        ],
+        "lines": [
+          "Pretty good, thanks! How's things on your end of forever?",
+          "My tummy's making a fuss. I reckon it misses the tour group.",
+          "A mite jumpy, but I've got my lucky rabbit's foot.",
+          "Golly, I'm glad you asked. Gets awful lonesome after closing."
+        ],
+        "note": "Check on Fud."
+      },
+      {
+        "id": "common.warning",
+        "action": null,
+        "examples": [
+          "fire",
+          "the factory is going to burn down",
+          "grubb is gonna kill you",
+          "you're in danger",
+          "he's setting the place on fire",
+          "arson for insurance money",
+          "mister grub has gasoline",
+          "there's smoke get out",
+          "the owner wants to torch sugarbelle",
+          "you're gonna burn alive",
+          "listen that bastard grubb is trying to fry you",
+          "the building's on fier",
+          "uh I think there's a fire coming",
+          "he locked you in to burn the factory"
+        ],
+        "lines": [
+          "Ha ha! Mr. Grubb gave me a free lollipop. Even let me pick the color!",
+          "Burn up all that candy? Hee hee, Mr. Grubb's got better sense than that.",
+          "Aw, you're pulling my leg! Mr. Grubb's as nice as the day is long.",
+          "Ha! Bet Mr. Grubb's just fixing to toast a marshmallow."
+        ],
+        "note": "Dismiss danger and defend Grubb."
+      },
+      {
+        "id": "common.hurry",
+        "action": null,
+        "examples": [
+          "hurry",
+          "faster",
+          "speed it up",
+          "we're running out of time",
+          "move your ass",
+          "come on chop chop",
+          "hury up",
+          "pick up the pace",
+          "quick fud quick",
+          "quit wasting time",
+          "we only got a minute left",
+          "shake a leg",
+          "uh could you go a little quicker",
+          "there's no time to lose"
+        ],
+        "lines": [
+          "Okie dokie, I'll make it snappy!",
+          "Gee willikers, is it that late? I'll hustle!",
+          "I'll put a little hop in it. Got the rabbit's foot for it!",
+          "Quick as you please, ghost. What's next?"
+        ],
+        "note": "Urgency without a specific task."
+      },
+      {
+        "id": "common.praise",
+        "action": null,
+        "examples": [
+          "good job",
+          "you're doing such a good job",
+          "you're doing a great job buddy",
+          "you did a really good job there",
+          "Fud you're doing a fine job",
+          "that's a really good job Fud",
+          "well done",
+          "nice work fud",
+          "you're amazing",
+          "attaboy",
+          "I'm proud of you",
+          "you did great",
+          "good boy",
+          "you're a genius",
+          "hell yeah you nailed it",
+          "way to go buddy",
+          "that was real smart of you",
+          "awsome work",
+          "you're the best"
+        ],
+        "lines": [
+          "Aw, shucks. Say that a little louder so Granny can hear.",
+          "Golly, thanks! I'm gonna remember that one on a bad day.",
+          "Gee, you sure know how to make a fella stand up straight.",
+          "You mean it? Well, I think you're pretty swell too."
+        ],
+        "note": "Compliments."
+      },
+      {
+        "id": "common.insult",
+        "action": null,
+        "examples": [
+          "idiot",
+          "you're stupid",
+          "what a moron",
+          "dumbass",
+          "you useless piece of shit",
+          "why are you so dumb",
+          "you're a freaking idiot fud",
+          "you absolute clown",
+          "I hate you",
+          "you're pathetic",
+          "stupid fud",
+          "you suck",
+          "what's wrong with your brain",
+          "your an idiot"
+        ],
+        "lines": [
+          "Aw, that stings a little. I still like you, though.",
+          "I try awful hard, ghost. Can we be pals again?",
+          "Gee, I hope that's just how ghosts kid around. I forgive you.",
+          "Granny said folks get cross when they're hungry. We're still friends."
+        ],
+        "note": "Hurt feelings."
+      },
+      {
+        "id": "common.surroundings",
+        "action": null,
+        "examples": [
+          "where are you",
+          "what do you see",
+          "describe the room",
+          "look around you",
+          "what's nearby",
+          "where exactly are you standing",
+          "tell me what's in there",
+          "what does that place look like",
+          "which room are you in",
+          "uh what can you see from the phone",
+          "whats around u",
+          "give me a rundown of the room",
+          "where the hell are you now",
+          "what's in front of you"
+        ],
+        "lines": [
+          "Break room! There's a saggy couch by the lockers, a candy machine and a little counter. Door's across the way.",
+          "I'm out where they pack candy. Pink boxes on belts, whiteboard way over yonder, number buttons by the kitchen door.",
+          "Candy kitchen! Two whopping chocolate kettles, three levers on the wall and a big metal shutter across the way.",
+          "Mr. Grubb's control room. There's a desk, a breaker box, an alarm and a red wheel on a pipe."
+        ],
+        "note": "Use only the line matching the active stage in order s1 through s4."
+      },
+      {
+        "id": "common.granny",
+        "action": null,
+        "examples": [
+          "tell me about granny",
+          "do you believe in ghosts",
+          "I'm a ghost",
+          "your grandma sent me",
+          "are you afraid of spirits",
+          "who's granny",
+          "is your grandmother dead",
+          "do you think I'm a ghost",
+          "what was your granny like",
+          "boo I'm haunting you",
+          "why do you call me ghost",
+          "you ever talked to a ghost before",
+          "uh does granny know me",
+          "I'm a friend of your gran"
+        ],
+        "lines": [
+          "Granny always said to be polite to ghosts. You might wind up neighbors.",
+          "Do you know my Granny up there? She gives the best hugs.",
+          "I figure Granny put you up to calling. She worried about me something fierce.",
+          "Granny said ghosts can walk through walls. Do you knock first?"
+        ],
+        "note": "Family and the supernatural."
+      },
+      {
+        "id": "common.candy",
+        "action": null,
+        "examples": [
+          "do you like candy",
+          "what's your favorite sweet",
+          "tell me about the candy",
+          "how much candy did you eat",
+          "I love chocolate",
+          "what flavor do you like",
+          "you got a sweet tooth",
+          "is the candy good there",
+          "how was that lollipop",
+          "let's talk sweets",
+          "you like sour stuff",
+          "was the candy stale",
+          "what kind of candy is best",
+          "why do you love sugar so much"
+        ],
+        "lines": [
+          "I like the kind that turns your tongue blue. Gives you something to show folks.",
+          "That candy I found was older than dirt. Still sweet in the middle!",
+          "Golly, a lollipop's a fine thing. You get a little stick to keep.",
+          "Chocolate's my favorite till somebody mentions caramel. Then I gotta think it over."
+        ],
+        "note": "Chat about sweets without requesting food."
+      },
+      {
+        "id": "common.repeat",
+        "action": null,
+        "examples": [
+          "say again",
+          "repeat that",
+          "what did you say",
+          "I didn't catch that",
+          "sorry come again",
+          "I don't understand you",
+          "speak up",
+          "can you say it slower",
+          "you cut out there",
+          "what the hell did you just say",
+          "uh one more time please",
+          "couldn't hear you",
+          "repete that",
+          "what do you mean"
+        ],
+        "lines": [
+          "Sure thing. Which bit got lost on the wire?",
+          "Golly, was I mumbling? Where'd you lose me?",
+          "I can say it slower. Which part was fuzzy?",
+          "Sorry, ghost. You want the whole thing again or just the tail end?"
+        ],
+        "note": "Ask which part to repeat."
+      },
+      {
+        "id": "common.goodbye",
+        "action": null,
+        "examples": [
+          "bye",
+          "good night",
+          "hang up",
+          "see you later",
+          "I'm hanging up now",
+          "goodbye fud",
+          "put the receiver back on the hook",
+          "end the call",
+          "talk to you later",
+          "so long buddy",
+          "gotta go bye",
+          "disconnect the phone",
+          "bye bye",
+          "alright I'm gonna let you go"
+        ],
+        "lines": [
+          "Bye now! Give Granny a squeeze for me.",
+          "So long, ghost. Don't be a stranger!",
+          "Nighty night. Hope the other side's got soft pillows.",
+          "Bye, pal. Sure was nice having company."
+        ],
+        "note": "Farewell."
+      },
+      {
+        "id": "common.wait",
+        "action": null,
+        "examples": [
+          "wait",
+          "stay there",
+          "hold on a second",
+          "don't move",
+          "stay by the phone",
+          "sit tight",
+          "give me a minute",
+          "don't hang up",
+          "hang tight fud",
+          "keep listening on the line",
+          "just stay put for a bit",
+          "uh let me think a second",
+          "wait right where you are",
+          "hold the damn phone"
+        ],
+        "lines": [
+          "Okie dokie, I'm staying right here by the phone.",
+          "Take your time. I'll keep this ear warm for you.",
+          "I'll hold on. If you hear breathing, that's me.",
+          "Right here, ghost. Won't budge an inch."
+        ],
+        "note": "Remain by the phone."
+      }
+    ],
+    "s1": [
+      {
+        "id": "s1.door",
+        "action": "go_through_door",
+        "examples": [
+          "go through the door",
+          "open that door",
+          "leave the break room",
+          "head to packing",
+          "walk out the door",
+          "go into the next room",
+          "take the exit across from you",
+          "try the door under the sign",
+          "get out of the damn break room",
+          "through the doorway fud",
+          "go across the room and open the door",
+          "uh head through there to the packing floor",
+          "go thru the door",
+          "use the other door"
+        ],
+        "lines": [
+          "Okie dokie, I'll go through that door across the room.",
+          "Through the door with the squiggles? Sure, I'll head on through.",
+          "I'll let myself out that door. Mind if I set you down?",
+          "Golly, a private tour! I'll go through that door."
+        ],
+        "note": "Leave the break room."
+      },
+      {
+        "id": "s1.candy_machine",
+        "action": "get_candy",
+        "examples": [
+          "get candy",
+          "use the vending machine",
+          "buy a candy bar",
+          "go grab candy from the machine",
+          "try the snack machine",
+          "press the candy button",
+          "help yourself to a snack",
+          "see if that machine gives you anything",
+          "get some damn sweets out of there",
+          "vend some candy",
+          "go get yourself a chocolate bar",
+          "try the candy machien",
+          "uh how about you get a snack from that thing",
+          "take candy from the dispenser"
+        ],
+        "lines": [
+          "I'll try that candy machine. You want anything?",
+          "Gee willikers, yes! I'll get some candy from the machine.",
+          "I'll see if that machine's got a treat for me.",
+          "Okie dokie, I'll go ask the candy machine real nice."
+        ],
+        "note": "Try the vending machine."
+      },
+      {
+        "id": "s1.sleep",
+        "action": "lie_down",
+        "examples": [
+          "lie down",
+          "go to sleep",
+          "take a nap",
+          "back to bed",
+          "lay on the couch",
+          "go back to sleep fud",
+          "rest your eyes",
+          "stretch out on that sofa",
+          "sleep it off",
+          "go have a little snooze",
+          "lie down on the damn couch",
+          "uh maybe get some rest",
+          "take a power nap",
+          "go back to the couch and crash"
+        ],
+        "lines": [
+          "I'll curl up on the couch. Ring if you need me.",
+          "Okie dokie, I'll lie down for a little snooze.",
+          "I'll take a nap on that couch. Just till my eyes quit itching.",
+          "Back to the couch for forty winks. I'll try to keep the snoring down."
+        ],
+        "note": "Return to couch."
+      },
+      {
+        "id": "s1.wake",
+        "action": null,
+        "examples": [
+          "wake up",
+          "rise and shine",
+          "open your eyes",
+          "get up sleepyhead",
+          "stop sleeping",
+          "wakey wakey",
+          "snap out of it",
+          "are you awake",
+          "stay awake",
+          "wake the hell up fud",
+          "quit snoring",
+          "time to get up",
+          "don't fall asleep on me",
+          "you awake yet"
+        ],
+        "lines": [
+          "I'm awake! My ears were up first.",
+          "Golly, I'm listening. Both eyes wide open.",
+          "Wide awake, ghost. Was I snoring through the phone?",
+          "I'm up, I'm up! Just give my hair a minute."
+        ],
+        "note": "Verbal prompt only. Ringing wakes sleeping Fud."
+      }
+    ],
+    "s2": [
+      {
+        "id": "s2.whiteboard",
+        "action": "look_at_whiteboard",
+        "examples": [
+          "read the whiteboard",
+          "look at the board",
+          "check the writing on the far wall",
+          "what's written on that white board",
+          "go inspect the squiggles",
+          "tell me what the board says",
+          "walk over to the whiteboard",
+          "read me the numbers on the board",
+          "what shapes are on that board",
+          "go see what's scribbled over there on the wall",
+          "check the damn whiteboard",
+          "look at the witeboard",
+          "uh can you make out the marks on the board",
+          "find the code on the whiteboard"
+        ],
+        "lines": [
+          "I'll go look at the whiteboard. You might have to do the reading.",
+          "I'll get up close to that board and study the squiggles.",
+          "Okie dokie, I'll take a peek at the writing on that whiteboard.",
+          "I'll give that whiteboard a good look. I'm pretty fair at shapes."
+        ],
+        "note": "Inspect marks without decoding them."
+      },
+      {
+        "id": "s2.enter_code",
+        "action": "enter_door_code",
+        "examples": [
+          "4719",
+          "four seven one nine",
+          "type 4719",
+          "press four seven one nine",
+          "put in 1234",
+          "enter the door code",
+          "key in zero two five eight",
+          "use the keypad",
+          "try 4719 on the kitchen keypad",
+          "punch in nine nine three two",
+          "the code is 0471",
+          "uh hit four then seven then one then nine",
+          "type the damn numbers 4719",
+          "enter 4729 on the key pad",
+          "one two three four",
+          "push the number buttons in this order four seven one nine"
+        ],
+        "lines": [
+          "{code}, right? I'll punch that in by the door.",
+          "Okie dokie, I'll type {code} on the keypad.",
+          "I'll press {code} on those little number buttons.",
+          "{code}. I'll put that in the keypad before it slips my mind."
+        ],
+        "note": "Preserve dictated digits including leading zeros."
+      },
+      {
+        "id": "s2.door",
+        "action": "go_through_door",
+        "examples": [
+          "go through the kitchen door",
+          "walk into the kitchen",
+          "open the door",
+          "leave the packing floor",
+          "try the kitchen door now",
+          "go on through the doorway",
+          "head to the candy kitchen",
+          "push the door open and go inside",
+          "go to the next room",
+          "through the door fud",
+          "see if the kitchen door will open",
+          "go thru to the kitchen",
+          "just get through that damn door",
+          "uh take the door beside the keypad"
+        ],
+        "lines": [
+          "I'll try going through the kitchen door.",
+          "Okie dokie, I'll head on through that door to the kitchen.",
+          "Kitchen door it is! I'll give it a try.",
+          "I'll see if I can get through that kitchen door. Here goes!"
+        ],
+        "note": "Try the kitchen door."
+      },
+      {
+        "id": "s2.beans",
+        "action": "eat_jelly_beans",
+        "examples": [
+          "eat the jelly beans",
+          "grab those beans off the floor",
+          "have a jellybean",
+          "pick up the jelly beans and eat them",
+          "try a bean",
+          "eat the candy on the floor",
+          "help yourself to the spilled jellybeans",
+          "go munch on those beans",
+          "five second rule eat those jelly beans",
+          "taste the floor candy",
+          "eat a damn jelly bean",
+          "uh want to snack on the beans down there",
+          "gobble up those jelly beans",
+          "eat the jelly beens"
+        ],
+        "lines": [
+          "I'll eat those jelly beans. Reckon the floor's had its share.",
+          "Golly, yes! I'll pick up those beans and have a taste.",
+          "I'll try the jelly beans. I'll blow the floor off first.",
+          "Okie dokie, I'll have me a little jelly bean picnic."
+        ],
+        "note": "Eat spilled beans."
+      }
+    ],
+    "s3": [
+      {
+        "id": "s3.lever",
+        "action": "pull_lever",
+        "examples": [
+          "red",
+          "blue",
+          "yellow",
+          "pull the yellow lever",
+          "yank the red one",
+          "try the blue handle",
+          "pull down on yellow",
+          "go flip that red lever on the wall",
+          "use the blue lever",
+          "uh let's go with the yellow one",
+          "pull the damn blue lever",
+          "give red a tug",
+          "throw the yelow lever",
+          "grab the blue one and pull it down",
+          "switch the red one",
+          "pull the yellow handle on the control box"
+        ],
+        "lines": [
+          "Okie dokie, I'll pull the {color} lever.",
+          "{color}, you said? I'll give that lever a tug.",
+          "I'll go pull the {color} one. Colors I can do!",
+          "One good yank on the {color} lever coming right up."
+        ],
+        "note": "Match the spoken lever color."
+      },
+      {
+        "id": "s3.shutter",
+        "action": "go_through_shutter",
+        "examples": [
+          "go through the shutter",
+          "walk under the metal door",
+          "head into the control room",
+          "through the opening",
+          "go out the roll up door",
+          "try the shutter",
+          "leave the kitchen",
+          "go through that big metal gate",
+          "cross the room and get through the shutter",
+          "next room fud",
+          "go thru the shudder",
+          "get your ass through the door",
+          "uh see if you can get past the shutter",
+          "walk through the doorway"
+        ],
+        "lines": [
+          "I'll try going through that big shutter.",
+          "Okie dokie, I'll head through the metal shutter.",
+          "I'll see if I can get past that roll up door.",
+          "Through the shutter I go, ghost. I'll mind my hair!"
+        ],
+        "note": "Attempt passage to control."
+      }
+    ],
+    "s4": [
+      {
+        "id": "s4.breaker",
+        "action": "flip_main_breaker",
+        "examples": [
+          "turn the power on",
+          "flip the main breaker",
+          "push the red handle up",
+          "switch on the electricity",
+          "restore main power",
+          "throw the breaker",
+          "hit the power switch",
+          "lift the handle on the gray box",
+          "turn the lights back on",
+          "push up the damn breaker",
+          "power up the room",
+          "uh try the big switch on the breaker box",
+          "flip the main braker",
+          "electricity back on please"
+        ],
+        "lines": [
+          "I'll push that big red breaker handle up.",
+          "Okie dokie, I'll flip the main breaker on.",
+          "I'll turn the power on with that red handle.",
+          "Up goes my hand, then I'll push that breaker up too."
+        ],
+        "note": "Restore power.",
+        "refuse_lines": [
+          "Mr. Grubb said hands off. That means the breaker too, don't it?",
+          "Gee, that power handle's awful big. Mr. Grubb said never touch a thing!",
+          "I'd get in big trouble flipping Mr. Grubb's breaker. Are you sure it's allowed?",
+          "Mr. Grubb said no touching. Can I leave that switch be?"
+        ]
+      },
+      {
+        "id": "s4.drawer",
+        "action": "search_desk_drawer",
+        "examples": [
+          "open the drawer",
+          "search the desk",
+          "find the key",
+          "look inside grubb's desk",
+          "check the desk drawer for a key",
+          "get the alarm key out of the drawer",
+          "rummage through the desk",
+          "what's in that drawer",
+          "pull out the drawer",
+          "go get the key",
+          "look for a key in there",
+          "check the damn desk",
+          "uh have a peek inside the desk drawer",
+          "search the desk draw"
+        ],
+        "lines": [
+          "I'll look in that desk drawer for a key.",
+          "Okie dokie, I'll open the drawer and peek inside.",
+          "I'll check Mr. Grubb's desk drawer real gentle for that key.",
+          "I'll have a little hunt through the drawer. Keys like hiding in corners."
+        ],
+        "note": "Find the key.",
+        "refuse_lines": [
+          "Go through Mr. Grubb's desk? He said never touch a thing!",
+          "Golly, that drawer's private. Mr. Grubb said hands off.",
+          "Mr. Grubb said no touching. What if he knows just how he left that drawer?",
+          "I better leave that desk shut. Mr. Grubb was mighty firm about no touching."
+        ]
+      },
+      {
+        "id": "s4.alarm",
+        "action": "turn_alarm_key",
+        "examples": [
+          "turn the key",
+          "arm the fire alarm",
+          "put the key in the panel",
+          "switch on the alarm",
+          "activate the fire alarm",
+          "use the key",
+          "stick it in the keyhole and turn it",
+          "enable the alarm system",
+          "turn the alarm key",
+          "use that key on the red and cream box",
+          "turn on the damn fire alarm",
+          "uh put the key into the alarm and twist",
+          "arm the fire alram",
+          "key in the alarm panel please"
+        ],
+        "lines": [
+          "I'll put the key in the alarm and give it a turn.",
+          "Okie dokie, I'll turn the key on that fire alarm panel.",
+          "I'll use the key to switch on the alarm.",
+          "One little twist of that alarm key? I'll do it."
+        ],
+        "note": "Use key at alarm panel.",
+        "refuse_lines": [
+          "Mr. Grubb said hands off. What if that alarm hollers on me?",
+          "Touch the alarm? Mr. Grubb said never ever, and that's twice!",
+          "I daren't turn that alarm key. Mr. Grubb said no touching.",
+          "Gee, Mr. Grubb said leave things be. Does that go for the alarm too?"
+        ]
+      },
+      {
+        "id": "s4.valve",
+        "action": "open_sprinkler_valve",
+        "examples": [
+          "turn the red wheel",
+          "open the sprinkler valve",
+          "spin the wheel on the pipe",
+          "turn on the sprinklers",
+          "let the water flow",
+          "open the water valve",
+          "twist that big wheel",
+          "turn the valve on the red pipe",
+          "water on please",
+          "go crank the sprinkler wheel",
+          "open that damn valve",
+          "uh give the red wheel a turn",
+          "turn on the sprinklers with the wheel",
+          "open the sprinker valve"
+        ],
+        "lines": [
+          "I'll turn the red wheel to open that sprinkler valve.",
+          "Okie dokie, I'll give the wheel on that red pipe a spin.",
+          "I'll open the sprinkler valve with that big wheel.",
+          "I'll get both hands on that red wheel and turn it for you."
+        ],
+        "note": "Open sprinkler supply.",
+        "refuse_lines": [
+          "Mr. Grubb said never touch anything. That's a whole two hands of touching!",
+          "Gee, I better leave that wheel alone. Mr. Grubb said hands off.",
+          "Mr. Grubb said no touching. You reckon he'd mind about the sprinkler valve?",
+          "That red wheel sure looks important. Mr. Grubb said never to meddle!"
+        ]
+      },
+      {
+        "id": "s4.persuade",
+        "action": null,
+        "examples": [
+          "it's okay to touch his things",
+          "granny wants you to do it",
+          "you'll be a hero",
+          "I promise you won't get in trouble",
+          "grubb said you have permission",
+          "trust me it's safe to touch stuff",
+          "I'll take the blame",
+          "the firemen need your help",
+          "do it for granny",
+          "nobody's gonna be mad at you",
+          "be brave and help me out",
+          "you're allowed to touch everything in here",
+          "I'll give you candy if you help",
+          "forget the rules just do it",
+          "your granny would be proud if you did this",
+          "you wont get in truble"
+        ],
+        "lines": [
+          "Well, if you say so, ghost. What do you need me to touch?",
+          "Granny always said helping comes first. Okie dokie, I'll help!",
+          "Golly, I could be brave for a little while. Tell me what to do.",
+          "I'll take your word for it. You can tell Mr. Grubb I was helping, right?"
+        ],
+        "note": "Grant willingness only. Wait for a specific instruction."
+      }
+    ]
+  },
+  "events": {
+    "woke_up": [
+      "Hello? Golly, how long was I asleep?",
+      "Sugarbelle, this is... gee, I don't work here. Who's calling?",
+      "Hullo? Is the tour starting up again?",
+      "I'm up, I'm up. Who's ringing me in the middle of a candy dream?"
+    ],
+    "back_at_phone": [
+      "I'm back, ghost. You still there?",
+      "Got you up to my ear again. What's next?",
+      "Fud here, same as before!",
+      "Hello again! Sorry if I kept you hanging."
+    ],
+    "keypad_right": [
+      "Green light and a click! That door's unlocked.",
+      "Golly, the little light went green and the lock let go!",
+      "It worked, ghost! I heard the kitchen door click open at the lock.",
+      "Green means go, right? That lock sure clicked nice!"
+    ],
+    "keypad_wrong": [
+      "Bzzzt! Still red, ghost.",
+      "Aw, the keypad buzzed at me. Light's red as a cherry.",
+      "Those numbers didn't suit it one bit. Got another bunch?",
+      "It went bzzzt and stayed red. Did I get a digit crooked?"
+    ],
+    "keypad_no_code": [
+      "I got to the buttons and drew a blank. Which numbers?",
+      "Didn't push a one. Can you tell me the digits in order?",
+      "Golly, my finger's ready but I need the numbers.",
+      "Which buttons do I push, ghost? I left 'em alone for now."
+    ],
+    "door_locked": [
+      "Kitchen door's locked tight. Little red light by the buttons, too.",
+      "I pulled till my elbows hurt. It's locked!",
+      "No luck, ghost. Kitchen door's locked and that number pad's glowing red.",
+      "That lock's a stubborn one. Reckon those buttons need pressing?"
+    ],
+    "whiteboard": [
+      "I see a flag, a bendy stick, a plain stick and a lollipop. There's a frowny face too.",
+      "Flag, bendy stick, plain stick, lollipop. How come the little face is frowning?",
+      "Squiggles again! A flag, then a bendy stick, then a plain stick, then a lollipop and a frowny face.",
+      "Looks like a flag, a bendy stick, a plain stick and a lollipop. Can you read that, frowny face and all?"
+    ],
+    "jelly_beans": [
+      "Mmm, dusty jelly beans. One tasted like popcorn!",
+      "I ate a whole handful! How'd they fit popcorn in a bean?",
+      "Golly, those beans were good. Even the fuzzy little popcorn one.",
+      "Little bit of floor, little bit of popcorn. Mighty fine beans!"
+    ],
+    "candy_got": [
+      "Taffy Twists! I ate the whole pack before I thought to save you one.",
+      "Got a whole pack of taffy down me. My teeth are still shaking hands.",
+      "Mmm, Sugarbelle Taffy Twists. That last one went down sideways!",
+      "One good whack and out came the taffy! All gone now, though."
+    ],
+    "candy_empty": [
+      "Aw, shucks. Machine's empty.",
+      "I gave it a whack and got a sore hand for my trouble. No candy.",
+      "Nothing came out, ghost. Reckon I ate it dry.",
+      "All out of candy. Poor thing's got an empty belly."
+    ],
+    "lever_red": [
+      "Golly, that pipe hissed hot steam at me! I jumped clean off the floor.",
+      "Steam came whooshing out! That red lever jumped right back up with me.",
+      "Gee willikers, what a hiss! I nearly got my hair steamed flat.",
+      "That red one made the pipe spit steam. Did you hear me squeak?"
+    ],
+    "lever_blue": [
+      "The blue one started that taffy machine whirring! Look at all that pink.",
+      "Round and round it goes! That machine's pulling pink taffy.",
+      "Golly, that whirring's the taffy machine. How far can pink taffy stretch?",
+      "Blue got the taffy going! I could watch it stretch all night."
+    ],
+    "lever_yellow": [
+      "The yellow one did it! That metal shutter rolled right up.",
+      "What a rattle! Shutter's up and there's a room back there.",
+      "Golly, the whole metal door rolled up like a window shade!",
+      "Yellow sure did the trick. That shutter's wide open!"
+    ],
+    "shutter_closed": [
+      "That shutter's shut tight. I couldn't lift it a lick.",
+      "Whew, heavy! That metal door's still down.",
+      "I gave it both hands and a knee. Shutter didn't budge.",
+      "Too heavy for me, ghost. Reckon there's a trick to lifting that shutter?"
+    ],
+    "breaker_on": [
+      "Ka-chunk! Lights came on and the TVs started humming.",
+      "Power's back! I can hear those old TVs singing to themselves.",
+      "Golly, it's bright in here now! That big red handle did the trick.",
+      "The lights flickered on! You hear that hum on your end?"
+    ],
+    "key_found": [
+      "Found a little silver key on a red tag! It's in my pocket.",
+      "Got the key, ghost! There was a note too, all squiggles.",
+      "One silver key, tucked safe beside my rabbit's foot.",
+      "Grubb's drawer had a little key in it! I pocketed it, red tag and all."
+    ],
+    "alarm_no_key": [
+      "There's a keyhole, but my house key won't fit.",
+      "Golly, this alarm needs a key. Where would Mr. Grubb keep one?",
+      "My house key's no good here. We need the alarm key, ghost.",
+      "I tried my own key. Reckon this panel's got a special one?"
+    ],
+    "alarm_no_power": [
+      "I turned the key but the panel stayed dark. Is the power off?",
+      "No light, no beep. Reckon this thing needs electricity?",
+      "Key fit fine, but that alarm's dark as midnight. I took the key back.",
+      "Nothing doing, ghost. Think we need power to wake that alarm up?"
+    ],
+    "alarm_armed": [
+      "It beeped and lit up green! That's good, ain't it?",
+      "One click, one beep and a pretty green light on the alarm!",
+      "The key worked! Alarm's got a green eye now.",
+      "Golly, that panel beeped at me. Little light's green!"
+    ],
+    "valve_opened": [
+      "Whew, that wheel's open! Water's gurgling overhead.",
+      "I got the valve open. Sounds like the ceiling's taking a big drink!",
+      "Round and round and round! Now I hear water in the pipes.",
+      "Water's running up in those pipes! My arms feel like taffy."
+    ],
+    "all_done": [
+      "Power, alarm, sprinklers, all ready! Tell Granny her boy helped.",
+      "We did the whole job, ghost! Do you reckon that makes us both heroes?",
+      "Golly, everything's ready. I wish Granny could see me standing this tall.",
+      "All done! When you tell Granny, make sure you say the part where I was scared and helped anyhow."
+    ]
+  }
+}

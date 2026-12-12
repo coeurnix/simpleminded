@@ -1,0 +1,70 @@
+{
+  "title": "StageClear",
+  "meter": "3/4",
+  "tempo": 125,
+  "key": "F major",
+  "mix": {
+    "tail": 2,
+    "normalize_db": -3,
+    "dynamic_range": 0.55,
+    "reverb": "hall"
+  },
+  "sections": [],
+  "tracks": [
+    {
+      "name": "solo_trumpet",
+      "instrument": "solo_trumpet",
+      "events": [
+        {
+          "at": 0,
+          "notes": "F4:q A4:e G4 A4:q C5:e F5:q",
+          "shape": [
+            71,
+            88,
+            69
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        }
+      ],
+      "volume_db": 0
+    },
+    {
+      "name": "violins_a8",
+      "instrument": "violins_a8",
+      "events": [
+        {
+          "at": 0,
+          "notes": "[A4,C5]:q r:q [C5,F5]:q [A4,E5]:e [A4,F5]:q",
+          "shape": [
+            78,
+            95,
+            76
+          ],
+          "transpose": 0,
+          "gate": 0.94,
+          "art": "spiccato"
+        }
+      ],
+      "volume_db": 0
+    },
+    {
+      "name": "timpani",
+      "instrument": "timpani",
+      "events": [
+        {
+          "at": 0,
+          "notes": "F2:q r:h C3:e F2:q",
+          "shape": [
+            67,
+            84,
+            65
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        }
+      ],
+      "volume_db": 0
+    }
+  ]
+}

@@ -1,0 +1,1091 @@
+{
+  "title": "Lose",
+  "meter": "3/4",
+  "tempo": 64,
+  "key": "D minor",
+  "mix": {
+    "tail": 4,
+    "normalize_db": -3,
+    "dynamic_range": 0.55,
+    "reverb": "hall"
+  },
+  "sections": [
+    {
+      "name": "Fire",
+      "at": "1:1"
+    },
+    {
+      "name": "Mockery",
+      "at": "9:1"
+    },
+    {
+      "name": "Sentence",
+      "at": "17:1"
+    }
+  ],
+  "tracks": [
+    {
+      "name": "trombones_a3",
+      "instrument": "trombones_a3",
+      "events": [
+        {
+          "at": 0,
+          "notes": "A3:q. Bb3:e A3:q",
+          "shape": [
+            80,
+            97,
+            78
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 3,
+          "notes": "G#3:h E3:q",
+          "shape": [
+            84,
+            101,
+            82
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 6,
+          "notes": "F3:q A3:e C4 Bb3:q",
+          "shape": [
+            88,
+            105,
+            86
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 9,
+          "notes": "A3:h.",
+          "shape": [
+            77,
+            94,
+            75
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 12,
+          "notes": "D4:q. C#4:e C4:q",
+          "shape": [
+            89,
+            106,
+            87
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 15,
+          "notes": "Bb3:q A3 G3",
+          "shape": [
+            85,
+            102,
+            83
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 18,
+          "notes": "F3:q E3 D3",
+          "shape": [
+            81,
+            98,
+            79
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 21,
+          "notes": "C#3:h r:q",
+          "shape": [
+            75,
+            92,
+            73
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        }
+      ],
+      "volume_db": -3
+    },
+    {
+      "name": "solo_violin",
+      "instrument": "solo_violin",
+      "events": [
+        {
+          "at": 24,
+          "notes": "A3:q. Bb3:e A3:q",
+          "shape": [
+            87,
+            104,
+            85
+          ],
+          "transpose": 24,
+          "gate": 0.94
+        },
+        {
+          "at": 27,
+          "notes": "G#3:h E3:q",
+          "shape": [
+            91,
+            108,
+            89
+          ],
+          "transpose": 24,
+          "gate": 0.94
+        },
+        {
+          "at": 30,
+          "notes": "F3:q A3:e C4 Bb3:q",
+          "shape": [
+            95,
+            112,
+            93
+          ],
+          "transpose": 24,
+          "gate": 0.94
+        },
+        {
+          "at": 33,
+          "notes": "A3:h.",
+          "shape": [
+            84,
+            101,
+            82
+          ],
+          "transpose": 24,
+          "gate": 0.94
+        },
+        {
+          "at": 36,
+          "notes": "D4:q. C#4:e C4:q",
+          "shape": [
+            96,
+            113,
+            94
+          ],
+          "transpose": 24,
+          "gate": 0.94
+        },
+        {
+          "at": 39,
+          "notes": "Bb3:q A3 G3",
+          "shape": [
+            92,
+            109,
+            90
+          ],
+          "transpose": 24,
+          "gate": 0.94
+        },
+        {
+          "at": 42,
+          "notes": "F3:q E3 D3",
+          "shape": [
+            88,
+            105,
+            86
+          ],
+          "transpose": 24,
+          "gate": 0.94
+        },
+        {
+          "at": 45,
+          "notes": "C#3:h r:q",
+          "shape": [
+            82,
+            99,
+            80
+          ],
+          "transpose": 24,
+          "gate": 0.94
+        }
+      ],
+      "volume_db": 18
+    },
+    {
+      "name": "solo_clarinet",
+      "instrument": "solo_clarinet",
+      "events": [
+        {
+          "at": 57,
+          "notes": "r:e A5:s G#5 A5:e r:e F5:s E5 F5:e",
+          "shape": [
+            80,
+            97,
+            78
+          ],
+          "transpose": 0,
+          "gate": 0.46
+        }
+      ],
+      "volume_db": 8
+    },
+    {
+      "name": "organ",
+      "instrument": "organ",
+      "events": [
+        {
+          "at": 0,
+          "notes": "[D2,F3,A3]:3",
+          "shape": [
+            73,
+            90,
+            71
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 3,
+          "notes": "[A2,E3,G3]:3",
+          "shape": [
+            77,
+            94,
+            75
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 6,
+          "notes": "[Bb2,F3,Bb3]:3",
+          "shape": [
+            81,
+            98,
+            79
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 9,
+          "notes": "[D2,F3,A3]:3",
+          "shape": [
+            85,
+            102,
+            83
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 12,
+          "notes": "[G2,G3,Bb3]:3",
+          "shape": [
+            89,
+            106,
+            87
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 15,
+          "notes": "[G2,G3,Bb3]:3",
+          "shape": [
+            93,
+            110,
+            91
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 18,
+          "notes": "[D2,F3,A3]:3",
+          "shape": [
+            97,
+            114,
+            95
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 21,
+          "notes": "[A2,E3,G3]:3",
+          "shape": [
+            101,
+            118,
+            99
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 24,
+          "notes": "[D2,F3,A3]:3",
+          "shape": [
+            73,
+            90,
+            71
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 27,
+          "notes": "[A2,E3,G3]:3",
+          "shape": [
+            77,
+            94,
+            75
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 30,
+          "notes": "[Bb2,F3,Bb3]:3",
+          "shape": [
+            81,
+            98,
+            79
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 33,
+          "notes": "[D2,F3,A3]:3",
+          "shape": [
+            85,
+            102,
+            83
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 36,
+          "notes": "[G2,G3,Bb3]:3",
+          "shape": [
+            89,
+            106,
+            87
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 39,
+          "notes": "[G2,G3,Bb3]:3",
+          "shape": [
+            93,
+            110,
+            91
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 42,
+          "notes": "[D2,F3,A3]:3",
+          "shape": [
+            97,
+            114,
+            95
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 45,
+          "notes": "[A2,E3,G3]:3",
+          "shape": [
+            101,
+            118,
+            99
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 48,
+          "notes": "[D2,F3,A3]:3",
+          "shape": [
+            73,
+            90,
+            71
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        }
+      ],
+      "volume_db": -10
+    },
+    {
+      "name": "timpani",
+      "instrument": "timpani",
+      "events": [
+        {
+          "at": 0,
+          "notes": "D2:q r:e A2:e D2:q",
+          "shape": [
+            60,
+            77,
+            58
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 3,
+          "notes": "A2:q A2:e A2 A2:q",
+          "shape": [
+            64,
+            81,
+            62
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 6,
+          "notes": "D2:q r:e A2:e D2:q",
+          "shape": [
+            68,
+            85,
+            66
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 9,
+          "notes": "A2:q A2:e A2 A2:q",
+          "shape": [
+            72,
+            89,
+            70
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 12,
+          "notes": "D2:q r:e A2:e D2:q",
+          "shape": [
+            76,
+            93,
+            74
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 15,
+          "notes": "A2:q A2:e A2 A2:q",
+          "shape": [
+            80,
+            97,
+            78
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 18,
+          "notes": "D2:q r:e A2:e D2:q",
+          "shape": [
+            84,
+            101,
+            82
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 21,
+          "notes": "A2:q A2:e A2 A2:q",
+          "shape": [
+            88,
+            105,
+            86
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 24,
+          "notes": "D2:q r:e A2:e D2:q",
+          "shape": [
+            60,
+            77,
+            58
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 27,
+          "notes": "A2:q A2:e A2 A2:q",
+          "shape": [
+            64,
+            81,
+            62
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 30,
+          "notes": "D2:q r:e A2:e D2:q",
+          "shape": [
+            68,
+            85,
+            66
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 33,
+          "notes": "A2:q A2:e A2 A2:q",
+          "shape": [
+            72,
+            89,
+            70
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 36,
+          "notes": "D2:q r:e A2:e D2:q",
+          "shape": [
+            76,
+            93,
+            74
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 39,
+          "notes": "A2:q A2:e A2 A2:q",
+          "shape": [
+            80,
+            97,
+            78
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 42,
+          "notes": "D2:q r:e A2:e D2:q",
+          "shape": [
+            84,
+            101,
+            82
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 45,
+          "notes": "A2:q A2:e A2 A2:q",
+          "shape": [
+            88,
+            105,
+            86
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 48,
+          "notes": "D2:h.",
+          "shape": [
+            73,
+            90,
+            71
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        }
+      ],
+      "volume_db": 0
+    },
+    {
+      "name": "male_choir",
+      "instrument": "male_choir",
+      "events": [
+        {
+          "at": 0,
+          "notes": "[F3,A3]:2.8",
+          "shape": [
+            73,
+            90,
+            71
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 3,
+          "notes": "[E3,G3]:2.8",
+          "shape": [
+            77,
+            94,
+            75
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 6,
+          "notes": "[F3,Bb3]:2.8",
+          "shape": [
+            81,
+            98,
+            79
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 9,
+          "notes": "[F3,A3]:2.8",
+          "shape": [
+            85,
+            102,
+            83
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 12,
+          "notes": "[G3,Bb3]:2.8",
+          "shape": [
+            89,
+            106,
+            87
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 15,
+          "notes": "[G3,Bb3]:2.8",
+          "shape": [
+            93,
+            110,
+            91
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 18,
+          "notes": "[F3,A3]:2.8",
+          "shape": [
+            97,
+            114,
+            95
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 21,
+          "notes": "[E3,G3]:2.8",
+          "shape": [
+            101,
+            118,
+            99
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 24,
+          "notes": "[F3,A3]:2.8",
+          "shape": [
+            73,
+            90,
+            71
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 27,
+          "notes": "[E3,G3]:2.8",
+          "shape": [
+            77,
+            94,
+            75
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 30,
+          "notes": "[F3,Bb3]:2.8",
+          "shape": [
+            81,
+            98,
+            79
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 33,
+          "notes": "[F3,A3]:2.8",
+          "shape": [
+            85,
+            102,
+            83
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 36,
+          "notes": "[G3,Bb3]:2.8",
+          "shape": [
+            89,
+            106,
+            87
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 39,
+          "notes": "[G3,Bb3]:2.8",
+          "shape": [
+            93,
+            110,
+            91
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 42,
+          "notes": "[F3,A3]:2.8",
+          "shape": [
+            97,
+            114,
+            95
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 45,
+          "notes": "[E3,G3]:2.8",
+          "shape": [
+            101,
+            118,
+            99
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 48,
+          "notes": "[F3,A3]:2.8",
+          "shape": [
+            73,
+            90,
+            71
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        }
+      ],
+      "volume_db": 3
+    },
+    {
+      "name": "celli_a5",
+      "instrument": "celli_a5",
+      "events": [
+        {
+          "at": 0,
+          "notes": "D2:3",
+          "shape": [
+            73,
+            90,
+            71
+          ],
+          "transpose": 0,
+          "gate": 0.94,
+          "art": "tremolo"
+        },
+        {
+          "at": 3,
+          "notes": "A2:3",
+          "shape": [
+            77,
+            94,
+            75
+          ],
+          "transpose": 0,
+          "gate": 0.94,
+          "art": "tremolo"
+        },
+        {
+          "at": 6,
+          "notes": "Bb2:3",
+          "shape": [
+            81,
+            98,
+            79
+          ],
+          "transpose": 0,
+          "gate": 0.94,
+          "art": "tremolo"
+        },
+        {
+          "at": 9,
+          "notes": "D2:3",
+          "shape": [
+            85,
+            102,
+            83
+          ],
+          "transpose": 0,
+          "gate": 0.94,
+          "art": "tremolo"
+        },
+        {
+          "at": 12,
+          "notes": "G2:3",
+          "shape": [
+            89,
+            106,
+            87
+          ],
+          "transpose": 0,
+          "gate": 0.94,
+          "art": "tremolo"
+        },
+        {
+          "at": 15,
+          "notes": "G2:3",
+          "shape": [
+            93,
+            110,
+            91
+          ],
+          "transpose": 0,
+          "gate": 0.94,
+          "art": "tremolo"
+        },
+        {
+          "at": 18,
+          "notes": "D2:3",
+          "shape": [
+            97,
+            114,
+            95
+          ],
+          "transpose": 0,
+          "gate": 0.94,
+          "art": "tremolo"
+        },
+        {
+          "at": 21,
+          "notes": "A2:3",
+          "shape": [
+            101,
+            118,
+            99
+          ],
+          "transpose": 0,
+          "gate": 0.94,
+          "art": "tremolo"
+        },
+        {
+          "at": 24,
+          "notes": "D2:3",
+          "shape": [
+            73,
+            90,
+            71
+          ],
+          "transpose": 0,
+          "gate": 0.94,
+          "art": "tremolo"
+        },
+        {
+          "at": 27,
+          "notes": "A2:3",
+          "shape": [
+            77,
+            94,
+            75
+          ],
+          "transpose": 0,
+          "gate": 0.94,
+          "art": "tremolo"
+        },
+        {
+          "at": 30,
+          "notes": "Bb2:3",
+          "shape": [
+            81,
+            98,
+            79
+          ],
+          "transpose": 0,
+          "gate": 0.94,
+          "art": "tremolo"
+        },
+        {
+          "at": 33,
+          "notes": "D2:3",
+          "shape": [
+            85,
+            102,
+            83
+          ],
+          "transpose": 0,
+          "gate": 0.94,
+          "art": "tremolo"
+        },
+        {
+          "at": 36,
+          "notes": "G2:3",
+          "shape": [
+            89,
+            106,
+            87
+          ],
+          "transpose": 0,
+          "gate": 0.94,
+          "art": "tremolo"
+        },
+        {
+          "at": 39,
+          "notes": "G2:3",
+          "shape": [
+            93,
+            110,
+            91
+          ],
+          "transpose": 0,
+          "gate": 0.94,
+          "art": "tremolo"
+        },
+        {
+          "at": 42,
+          "notes": "D2:3",
+          "shape": [
+            97,
+            114,
+            95
+          ],
+          "transpose": 0,
+          "gate": 0.94,
+          "art": "tremolo"
+        },
+        {
+          "at": 45,
+          "notes": "A2:3",
+          "shape": [
+            101,
+            118,
+            99
+          ],
+          "transpose": 0,
+          "gate": 0.94,
+          "art": "tremolo"
+        },
+        {
+          "at": 48,
+          "notes": "D2:3",
+          "shape": [
+            73,
+            90,
+            71
+          ],
+          "transpose": 0,
+          "gate": 0.94,
+          "art": "tremolo"
+        }
+      ],
+      "volume_db": 0
+    },
+    {
+      "name": "french_horns_a4",
+      "instrument": "french_horns_a4",
+      "events": [
+        {
+          "at": 36,
+          "notes": "D4:2.6",
+          "shape": [
+            89,
+            106,
+            87
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 39,
+          "notes": "D4:2.6",
+          "shape": [
+            93,
+            110,
+            91
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 42,
+          "notes": "D4:2.6",
+          "shape": [
+            97,
+            114,
+            95
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 45,
+          "notes": "C#4:2.6",
+          "shape": [
+            101,
+            118,
+            99
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        },
+        {
+          "at": 48,
+          "notes": "D4:2.6",
+          "shape": [
+            73,
+            90,
+            71
+          ],
+          "transpose": 0,
+          "gate": 0.94
+        }
+      ],
+      "volume_db": -13
+    }
+  ]
+}
