@@ -18,6 +18,15 @@ def validate():
     game = stage / "Simpleminded"
     if not (stage / "Simpleminded.exe").is_file():
         raise RuntimeError("Missing bootstrap executable")
+    # Vulkan build (Config/DefaultGame.ini LlamaCppBackend): no CUDA payload, no debug symbols.
+    extra = [p for p in stage.rglob("*") if p.name.lower().startswith(("ggml-cuda", "cublas", "cudart")) or p.suffix.lower() == ".pdb"]
+    if extra:
+        raise RuntimeError(f"Unexpected files in stage: {extra[:5]}")
+    # Both maps must be cooked: Begin opens L_Factory by path, so nothing references it from the menu.
+    registry = (root / "Saved/Cooked/Windows/Simpleminded/Metadata/ReferencedSet.txt").read_text(encoding="utf-8").split()
+    for need in ("/game/maps/l_mainmenu", "/game/maps/l_factory", "/game/env/stage8_signsandlife/sm_fly/sm_fly"):
+        if need not in registry:
+            raise RuntimeError(f"{need} was not cooked")
     found = list(stage.rglob("*.gguf"))
     if {p.name for p in found} != weights or len(found) != len(weights):
         raise RuntimeError(f"Unexpected weights in stage: {found}")
@@ -42,8 +51,23 @@ def validate():
     print("Windows stage:", stage)
 
 
+def make_zip():
+    # One folder, Simpleminded/, holding the whole game. Weights and paks are already compressed: store them.
+    import zipfile
+    out = root / "Saved/Simpleminded-Windows.zip"
+    with zipfile.ZipFile(out, "w", allowZip64=True) as z:
+        for p in sorted(stage.rglob("*")):
+            if p.is_file() and not p.name.startswith("Manifest_"):
+                stored = p.suffix.lower() in {".gguf", ".onnx", ".ucas", ".utoc", ".pak", ".bin"}
+                z.write(p, Path("Simpleminded") / p.relative_to(stage),
+                        zipfile.ZIP_STORED if stored else zipfile.ZIP_DEFLATED)
+    print(f"Zip: {out} ({out.stat().st_size / 2**30:.2f} GiB)")
+
+
 if "--validate" in sys.argv:
     validate()
+    if "--zip" in sys.argv:
+        make_zip()
     sys.exit()
 
 if "--stage-only" not in sys.argv:
@@ -68,7 +92,10 @@ try:
     receipt.write_text(json.dumps(data, indent=2), encoding="utf8")
     sp.run([ue / "Build/BatchFiles/RunUAT.bat", "BuildCookRun", f"-project={project}", "-noP4",
             "-platform=Win64", "-clientconfig=Shipping", "-skipbuild", "-cook", "-stage",
-            "-pak", "-iostore", "-unattended", "-utf8output", "-noeditor"], check=True)
+            "-pak", "-iostore", "-compressed", "-nodebuginfo", "-unattended", "-utf8output", "-noeditor"], check=True)
 finally:
     receipt.write_bytes(original)
 validate()
+
+if "--zip" in sys.argv:
+    make_zip()

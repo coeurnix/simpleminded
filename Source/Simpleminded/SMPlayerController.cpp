@@ -551,6 +551,12 @@ void ASMMenuController::BeginPlay()
 				OpenFactory();
 			}), 3.f, false);
 		}
+		else if (FParse::Param(FCommandLine::Get(), TEXT("smviamenu")))
+		{
+			// Packaged-build checks: leave the menu for the factory the way "Begin" does, then let the test switches run.
+			FTimerHandle H;
+			GetWorldTimerManager().SetTimer(H, FTimerDelegate::CreateWeakLambda(this, [this]() { OpenFactory(); }), 3.f, false);
+		}
 		else if (FParse::Param(FCommandLine::Get(), TEXT("smpreview")))
 		{
 			PreviewShots(this, TEXT("menu"), {6.f, 10.f, 14.f});
