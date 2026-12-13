@@ -176,6 +176,11 @@ void AFudCharacter::ConfigureAgentForStage(ESMStage Stage, const FString& Memory
 {
 	const FSMStageInfo& Info = SMGameData::Stage(Stage);
 	ConfiguredStage = Stage;
+	if (Stage == ESMStage::BreakRoom && Memory.IsEmpty())
+	{
+		LastGhostText.Reset();
+		LastSpoken.Reset();
+	}
 	bAgentReady = false;
 	bAwaitingActions = false;
 	PendingActions.Reset();
@@ -188,10 +193,10 @@ void AFudCharacter::ConfigureAgentForStage(ESMStage Stage, const FString& Memory
 	Reply->SystemPrompt = SMGameData::FudPersona();
 	Reply->bOverrideTemplate = true;
 	Reply->Template = TEXT(
-		"(Stage directions for Fud, not spoken by the ghost.)\n"
+		"(Stage directions for Fud, not spoken by the caller.)\n"
 		"Where you are and what you see right now: {{var.situation}}\n"
 		"What has happened so far tonight: {{var.memory}}\n"
-		"Things you could do here if the ghost asks: {{var.abilities}}\n"
+		"Things you could do here if the caller asks: {{var.abilities}}\n"
 		"{{#instructions}}{{text}}\n{{/instructions}}");
 	Reply->Placement = ETryllPlacement::BeforeUserAsUser; // Qwen3.5 templates allow only one (leading) system message
 	Reply->Sampling.bOverrideTemperature = true;
@@ -213,7 +218,7 @@ void AFudCharacter::ConfigureAgentForStage(ESMStage Stage, const FString& Memory
 	Gate->ThenExit = TEXT("");
 	Gate->ElseExit = TEXT("frame");
 
-	// Script-book mode (preferred): the ghost's line is matched against example phrasings with Tryll's embedding
+	// Script-book mode (preferred): the caller's line is matched against example phrasings with Tryll's embedding
 	// ClassifyIntent; the matched intent attaches Fud's menu of lines (IntentToInstruction) and the game performs the
 	// intent's action. The LLM only voices one of the scripted lines, so he stays on track.
 	FString KbPath;
@@ -229,18 +234,41 @@ void AFudCharacter::ConfigureAgentForStage(ESMStage Stage, const FString& Memory
 	UTryllIntentToInstructionParams* Beat = nullptr;
 	UTryllIntentToInstructionParams* Hesitate = nullptr;
 	UTryllBranchParams* Trust = nullptr;
+	auto* EventKind = UTryllNodeParamsFactory::MakeBranchParams(Workflow);
+	auto* Question = UTryllNodeParamsFactory::MakeBranchParams(Workflow);
+	auto* ReadLine = UTryllNodeParamsFactory::MakeTransformParams(Workflow);
+	auto* ReadVoice = UTryllNodeParamsFactory::MakeSpeakParams(Workflow);
 	if (bScript)
 	{
-		Gate->ThenExit = TEXT("reply");   // events: the game already put the menu into the message
-		Gate->ElseExit = TEXT("classify");
+		// Exact lines (recall, directions, pickup) bypass both generation and action matching.
+		Gate->ThenExit = TEXT("eventKind");
+
+		EventKind->Test = ETryllBranchTest::Equals;
+		EventKind->Values = { TEXT("[EVENT] readback") };
+		EventKind->ThenExit = TEXT("readback");
+		EventKind->ElseExit = TEXT("reply");
+
+		ReadLine->Template = TEXT("{{var.readback}}");
+		ReadLine->DefaultExit = TEXT("readbackVoice");
+
+		ReadVoice->bOverrideInput = true;
+		ReadVoice->Input = FTryllSlotInput(TEXT("readback"));
+		ReadVoice->MinSentenceChars = 400;
+		// Questions about past actions and explicitly cancelled commands must not move Fud.
+
+		Question->Test = ETryllBranchTest::Regex;
+		Question->Values = { TEXT("^[ ]*([Dd]id you |[Hh]ave you |[Ww]hy did |[Ww]hat did |[Ww]hat does |[Ww]hat happens if |[Ww]here is |[Ww]here are |[Ww]ho is |[Aa]re you |[Ii]s the |[Ii]s it |[Hh]ow did )") };
+		Question->ThenExit = TEXT("clarify");
+		Question->ElseExit = TEXT("classify");
+		Gate->ElseExit = TEXT("question");
 		Reply->DefaultExit = TEXT("");
 
 		Classify = UTryllNodeParamsFactory::MakeClassifyIntentParams(Workflow);
 		Classify->EmbeddedStringStorage.Path = KbPath;
 		Classify->MetadataField = TEXT("intent");
 		Classify->MatchMode = ETryllIntentMatchMode::NearestExample;
-		Classify->Threshold = 0.55f;
-		Classify->Margin = 0.03f;
+		Classify->Threshold = 0.43f;
+		Classify->Margin = 0.055f;
 		Classify->NotifyClient = ETryllNotifyClient::Always;
 		Classify->FoundExit = TEXT("trust");
 		Classify->UnsureExit = TEXT("clarify");
@@ -274,11 +302,11 @@ void AFudCharacter::ConfigureAgentForStage(ESMStage Stage, const FString& Memory
 	}
 	UE_LOG(LogSimpleminded, Log, TEXT("Fud brain for stage %d: %s"), (int32)Stage, bScript ? *FString(TEXT("script book ") + KbPath) : TEXT("free LLM + action picker"));
 
-	// 3) frame: put the ghost's words and Fud's answer side by side for the action picker.
+	// 3) frame: put the caller's words and Fud's answer side by side for the action picker.
 	UTryllTransformParams* Frame = UTryllNodeParamsFactory::MakeTransformParams(Workflow);
 	Frame->Template = TEXT(
 		"Situation: {{var.situation}}\n"
-		"The ghost said: {{user_message}}\n"
+		"The caller said: {{user_message}}\n"
 		"Fud answered: {{slot.reply}}\n"
 		"Which action(s) does Fud now go and do, if any?");
 	Frame->DefaultExit = TEXT("act");
@@ -321,9 +349,9 @@ void AFudCharacter::ConfigureAgentForStage(ESMStage Stage, const FString& Memory
 		// (the agent keeps the conversation), so "Don't worry, it won't" or small talk gets a real reply.
 		auto* Clarify = DuplicateObject<UTryllGenerateAndSpeakParams>(Reply, Workflow);
 		Clarify->Template = Reply->Template + TEXT(
-			"This time the ghost did not ask for anything you know how to do. Answer what the ghost just said in one or two short "
+			"This time the caller did not ask for anything you know how to do. Answer what the caller just said in one or two short "
 			"sentences, in character, remembering what was said on this call. Do not say you will go anywhere, touch or do anything. "
-			"If the ghost seems to want something done, ask them to say plainly what.\n");
+			"If the caller seems to want something done, ask them to say plainly what.\n");
 		Clarify->Sampling.Temperature = 0.6f;
 		Clarify->Sampling.MaxTokens = 48;
 		Clarify->DefaultExit = TEXT("");
@@ -334,6 +362,10 @@ void AFudCharacter::ConfigureAgentForStage(ESMStage Stage, const FString& Memory
 		Decision->DefaultExit = TEXT("reply");
 		FTryllGraphBuilder Graph;
 		Graph.AddNode(TEXT("gate"), Gate)
+			.AddNode(TEXT("eventKind"), EventKind)
+			.AddNode(TEXT("question"), Question)
+			.AddNode(TEXT("readback"), ReadLine)
+			.AddNode(TEXT("readbackVoice"), ReadVoice)
 			.AddNode(TEXT("decision"), Decision)
 			.AddNode(TEXT("clarify"), Clarify)
 			.AddNode(TEXT("classify"), Classify)
@@ -422,11 +454,12 @@ void AFudCharacter::ConfigureAgentForStage(ESMStage Stage, const FString& Memory
 	if (Stage == ESMStage::Control)
 	{
 		Situation += bPersuaded
-			? TEXT(" You trust this ghost now. You are brave enough to touch things. Use the willing lines.")
+			? TEXT(" You trust this caller now. You are brave enough to touch things. Use the willing lines.")
 			: TEXT(" You are still too scared to touch Mr. Grubb's things.");
 	}
 	Workflow->Variables = {
 		MakeVar(TEXT("situation"), Situation),
+		MakeVar(TEXT("readback"), TEXT("")),
 		MakeVar(TEXT("lever"), TEXT("")),
 		MakeVar(TEXT("keypad"), TEXT("")),
 		MakeVar(TEXT("courage"), Stage == ESMStage::Control && !bPersuaded ? TEXT("afraid") : TEXT("brave")),
@@ -555,7 +588,7 @@ bool AFudCharacter::IsAgentReady() const
 void AFudCharacter::Reassure()
 {
 	const FString Situation = SMGameData::Stage(ESMStage::Control).Situation +
-		TEXT(" The ghost convinced you it's okay to touch things. You are brave now.");
+		TEXT(" The caller convinced you it's okay to touch things. You are brave now.");
 	PendingSituation = Situation;
 	if (UTryllAgentVariables* Vars = Agent->GetVariables())
 	{
@@ -581,9 +614,9 @@ bool AFudCharacter::IsBusyTalking() const
 static FString Readback(const FString& Action, const FString& Argument)
 {
 	if (Action == TEXT("pull_lever"))
-		return Argument.IsEmpty() ? TEXT("Which lever, ghost? Red, blue or yellow?")
+		return Argument.IsEmpty() ? TEXT("Which lever? Red, blue or yellow?")
 			: FString::Printf(TEXT("The %s one? I'll give that lever a tug."), *Argument);
-	if (Argument.Len() != 4) return TEXT("Four buttons, ghost. Could you tell me all four numbers?");
+	if (Argument.Len() != 4) return TEXT("Four buttons. Could you tell me all four numbers?");
 	FString Digits;
 	for (TCHAR Digit : Argument) { Digits.AppendChar(Digit); Digits.AppendChar(' '); }
 	return Digits + TEXT("... I'll punch that in by the door.");
@@ -602,7 +635,51 @@ void AFudCharacter::HearGhost(const FString& Text)
 	bAwaitingActions = false;
 	CurrentLine.Reset();
 	ResetSubtitleReveal();
+	// Route questions about the conversation around the action classifier.
+	FString Query;
+	for (TCHAR Ch : Text.ToLower())
+		if (FChar::IsAlnum(Ch) || Ch == ' ') Query.AppendChar(Ch);
+	Query.TrimStartAndEndInline();
+	const bool bRecall = Query.Contains(TEXT("what did i just ask")) || Query.Contains(TEXT("what did i ask"))
+		|| Query.Contains(TEXT("what did i say")) || Query.Contains(TEXT("what did i tell"))
+		|| Query.Contains(TEXT("what did i just say")) || Query.Contains(TEXT("what did i just tell"))
+		|| Query.Contains(TEXT("what i just asked")) || Query.Contains(TEXT("what was my last question"))
+		|| Query.Contains(TEXT("what was my last request")) || Query.Contains(TEXT("repeat what i"));
+	if (bRecall)
+	{
+		const FString Previous = LastGhostText.Left(180);
+		SendEvent(Previous.IsEmpty() ? TEXT("First question. [SAY] I haven't heard a request yet. What do you need?")
+			: FString(TEXT("Recall. [SAY] You said, ")) + Previous);
+		return;
+	}
+	if (Query == TEXT("say again") || Query == TEXT("repeat that") || Query == TEXT("what did you say")
+		|| Query == TEXT("what did you just say") || Query == TEXT("can you repeat that"))
+	{
+		SendEvent(LastSpoken.IsEmpty() ? TEXT("No previous reply. [SAY] Can you hear me now?") :
+			FString(TEXT("Repeat. [SAY] ")) + LastSpoken);
+		return;
+	}
 	LastGhostText = Text;
+	if ((Query.StartsWith(TEXT("dont ")) || Query.StartsWith(TEXT("do not ")) || Query.StartsWith(TEXT("please dont ")))
+		&& !Query.Contains(TEXT("worry")) && !Query.Contains(TEXT("be afraid")) && !Query.Contains(TEXT("be scared"))
+		&& !Query.Contains(TEXT("instead")) && !Query.Contains(TEXT("but ")) && !Query.Contains(TEXT("forget")))
+	{
+		SendEvent(TEXT("Wait. [SAY] Okay. I'll wait."));
+		return;
+	}
+	if (Query.Contains(TEXT("why are you here")) || Query.Contains(TEXT("how did you get here"))
+		|| Query.Contains(TEXT("why are you in the factory")) || Query.Contains(TEXT("what happened to you"))
+		|| Query.Contains(TEXT("how did you get locked")) || Query.Contains(TEXT("why are you locked")))
+	{
+		SendEvent(TEXT("Explain your visit. [SAY] I slipped away from the tour, ate a pile of stale candy they'd thrown out and fell asleep. When I woke up the doors were locked."));
+		return;
+	}
+	if (Query.Contains(TEXT("do you work here")) || Query.Contains(TEXT("do you work at"))
+		|| Query.Contains(TEXT("are you an employee")) || Query.Contains(TEXT("is grubb your boss")))
+	{
+		SendEvent(TEXT("Explain your visit. [SAY] No, I'm just here for the tour. I think they left without me."));
+		return;
+	}
 	if (UTryllAgentVariables* Vars = Agent->GetVariables())
 	{
 		if (ConfiguredStage == ESMStage::Packing)
@@ -637,6 +714,13 @@ void AFudCharacter::SendEvent(const FString& Text)
 	if (Text.Split(TEXT(" [SAY] "), &Happened, &Line))
 	{
 		UE_LOG(LogSimpleminded, Log, TEXT("[EVENT] id=(given line)"));
+		if (SMFudScript::IsLoaded() && Agent->GetVariables())
+		{
+			CurrentLine = Line;
+			Agent->GetVariables()->SetStringVariable(TEXT("readback"), Line);
+			Agent->SendMessage(TEXT("[EVENT] readback"));
+			return;
+		}
 		Agent->SendMessage(FString::Printf(TEXT("[EVENT] %s\nSay exactly this and nothing else: %s"), *Happened, *Line));
 		return;
 	}
@@ -776,6 +860,7 @@ void AFudCharacter::HandleTurnComplete(ETryllTurnStatus Status, const FString& D
 	bTurnInFlight = false;
 	if (Status != ETryllTurnStatus::Success) PendingActions.Reset();
 	SinceTurnComplete = 0.f;
+	if (!CurrentLine.IsEmpty()) LastSpoken = CurrentLine;
 	UE_LOG(LogSimpleminded, Log, TEXT("[TURN] status=%d tokens=%d actions=%d text=%s debug=%s"), (int32)Status, Tokens, PendingActions.Num(), *CurrentLine, *DebugInfo.Left(1500));
 	OnStatus.Broadcast(FString());
 	if (Status == ETryllTurnStatus::Success && PendingActions.Num() > 0)
@@ -874,7 +959,6 @@ void AFudCharacter::WakeUpAndAnswer(ASMPhone* Phone)
 	State = EFudState::Acting;
 	if (UFudAnimInstance* A = FudAnim()) A->HeadTilt = 0.f;
 	TArray<FFudStep> S;
-	S.Add(FFudStep::PlayAnim(GetAnim(TEXT("SitYawn")), 2.5f));
 	// The stand-up animation is root locked: glide the capsule off the seat while he rises,
 	// so his feet land on the floor in front of the sofa instead of inside it.
 	UAnimSequence* Stand = GetAnim(TEXT("StandUp"));
@@ -884,7 +968,7 @@ void AFudCharacter::WakeUpAndAnswer(ASMPhone* Phone)
 		SlideFrom = GetActorLocation();
 		SlideTo = SlideFrom + GetActorForwardVector() * 78.f;
 		SlideTime = 0.f;
-		SlideDelay = Len * 0.12f;
+		SlideDelay = 0.05f;
 		SlideDuration = FMath::Max(0.3f, Len * 0.55f);
 	}));
 	S.Add(FFudStep::PlayAnim(Stand));

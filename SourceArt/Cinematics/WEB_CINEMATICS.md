@@ -12,7 +12,7 @@ The MP4 cinematics were removed. Each cinematic is now an HTML page with SVG ani
 
 - Everything a page needs (SVG, CSS, JS, images and fonts) lives in its own folder and loads by **relative path** over `file://`. Nothing may load from the network.
 - The soundtrack sources are `SourceArt/Audio/Cinematics/<Name>_Mix.wav` (48 kHz stereo). They hold the score, Foley and Overseer voice. The current mixes come from the old MP4 cut (`SourceArt/Cinematics/scripts/edit.py`). To change one, replace the WAV and run `Tools/ue/import_cinematic_audio.py` in the headless editor.
-- `Content/Cinematics/Intro/index.html` is currently a placeholder of rising embers. Replace it.
+- `Content/Cinematics/Intro/index.html` is built by scripts/build_cinema.py with the other two pages.
 
 ## Timing and handshake
 
@@ -37,20 +37,21 @@ The MP4 cinematics were removed. Each cinematic is now an HTML page with SVG ani
 ## Story beats (match the soundtrack and captions)
 
 **Intro (50 s):** Hell: a proud soul has emptied and refilled a glass of water for 412 years. The Overseer, a demon, arrives.
-- 11 s: "Well, well. Pouring and emptying, pouring and emptying. Four hundred and twelve years of it."
-- 19 s: "Upstairs has reviewed your file. Prideful. Cruel to the slower among you. But not... altogether rotten."
-- 28 s: "So: one good deed. Save a simple man named Fud. He's locked in a candy factory, and in thirty minutes the owner burns it down for the insurance."
-- 40 s: "You get cameras. And a telephone. Make him turn the alarm and the sprinklers back on... if you can get him to listen."
-- The snap at the end takes us to the CCTV booth. The game cuts to the live CCTV view of the break room, where Fud sleeps on the couch.
+- 11 s: "Four hundred and twelve years in Hell. Want out? Save Fud, and you're free."
+- 19 s: "Fud slipped away from a candy factory tour. He ate a whole bin of stale candy and fell asleep."
+- 28 s: "He woke up after closing. The doors lock from outside. In thirty minutes, the owner will burn the factory for insurance money. Fud has no idea."
+- 40 s: "Watch the cameras. Call each room. Guide him to Control. Restore the alarm and sprinklers so the firemen can get him out."
+- 19 s: Show the visitor badge, departing tour group and discarded sweets before cutting to the couch.
+- 40 s: Reveal the booth.
 
-**Win (37 s):** at 12:12 AM Mr. Grubb strikes a match (0.5 s). The alarm wails and the sprinklers roar (9 s). Firemen carry Fud out in a blanket, and he waves at everyone (17 s). The Overseer says "Well. You actually listened to someone. How very unlike you." (25 s) and "A deal is a deal, darling. Turn around." (32 s). The game then plays the in-engine stairway-to-heaven ascent.
+**Win (37 s):** at 12:12 AM Mr. Grubb strikes a match (0.5 s). The alarm wails and the sprinklers roar (9 s). Firemen carry Fud out in a blanket, and he waves at everyone (17 s). The Overseer says "He waved at your camera. Did you see? He knew you'd still be watching." (25 s) and "Fud's safe. You're free. Turn around." (32 s). The game then plays the in-engine stairway-to-heaven ascent.
 
-**Lose (30 s):** Grubb strikes the match (0.5 s). The Sugarbelle Candy Co. burns until dawn (9 s). The Overseer says "Tsk. All you had to do was talk to him like he mattered." (17 s), then "One thousand more years of timeout. Pick up your glass." (24 s).
+**Lose (30 s):** Grubb strikes the match (0.5 s). The Sugarbelle Candy Co. burns until dawn (9 s). The Overseer says "He waited for your call until the line went dead." (17 s), then "Another thousand years. There's your glass." (24 s).
 
 ## Characters
 
 Use these references:
-- **Fud:** the Rocketbox avatar in-game, a gentle adult man in a work jacket.
+- **Fud:** the Rocketbox avatar in-game, a tour visitor in a black jacket over a turquoise shirt.
 - **The Overseer:** `SourceArt/Cinematics/keyframes_final`.
 - **Mr. Grubb:** the founder portrait in the control room.
 - **Locations:** the Sugarbelle factory and its signage in `SourceArt/Env`.

@@ -19,16 +19,15 @@
           "helo there",
           "am I speaking to fud",
           "hey buddy can you hear me",
-          "hello this is the ghost calling",
           "wake up Fud, can you hear my voice on the phone?",
           "hello buddy are you awake in there",
           "hey pal you awake over there"
         ],
         "lines": [
-          "Howdy, ghost! Fud here, with both ears on duty.",
-          "It's Fud. Golly, I never had a ghost call me personal before.",
-          "Hello there! I'm Fud. Do I call you Your Spookiness?",
-          "Fud speaking, Sugarbelle Candy Company. I ain't on the payroll, mind you."
+          "I'm Fud. Are you with the tour group?",
+          "Hello? Fud here. Can you help me get out?",
+          "It's Fud. Who's calling?",
+          "Fud. That's my name. What's yours?"
         ],
         "note": "Introductions and identity."
       },
@@ -52,10 +51,10 @@
           "you all right man"
         ],
         "lines": [
-          "Pretty good, thanks! How's things on your end of forever?",
-          "My tummy's making a fuss. I reckon it misses the tour group.",
-          "A mite jumpy, but I've got my lucky rabbit's foot.",
-          "Golly, I'm glad you asked. Gets awful lonesome after closing."
+          "My stomach hurts. I ate a lot of candy.",
+          "I'm nervous. It's awful quiet in here.",
+          "I'm all right. Glad you called.",
+          "I'd feel better if I knew how to get home."
         ],
         "note": "Check on Fud."
       },
@@ -79,10 +78,10 @@
           "he locked you in to burn the factory"
         ],
         "lines": [
-          "Ha ha! Mr. Grubb gave me a free lollipop. Even let me pick the color!",
-          "Burn up all that candy? Hee hee, Mr. Grubb's got better sense than that.",
-          "Aw, you're pulling my leg! Mr. Grubb's as nice as the day is long.",
-          "Ha! Bet Mr. Grubb's just fixing to toast a marshmallow."
+          "A fire? But the doors are locked! How do I get help?",
+          "Mr. Grubb? He gave me a lollipop on the tour. Are you sure?",
+          "Okay. I believe you. What can I do?",
+          "Then we'd better hurry. Where do I go?"
         ],
         "note": "Dismiss danger and defend Grubb."
       },
@@ -106,10 +105,10 @@
           "there's no time to lose"
         ],
         "lines": [
-          "Okie dokie, I'll make it snappy!",
-          "Gee willikers, is it that late? I'll hustle!",
-          "I'll put a little hop in it. Got the rabbit's foot for it!",
-          "Quick as you please, ghost. What's next?"
+          "Okay. What's next?",
+          "I'll hurry.",
+          "I'm ready. Tell me where to go.",
+          "I'm listening."
         ],
         "note": "Urgency without a specific task."
       },
@@ -165,10 +164,10 @@
           "your an idiot"
         ],
         "lines": [
-          "Aw, that stings a little. I still like you, though.",
-          "I try awful hard, ghost. Can we be pals again?",
-          "Gee, I hope that's just how ghosts kid around. I forgive you.",
-          "Granny said folks get cross when they're hungry. We're still friends."
+          "I heard you. You don't have to call me that.",
+          "I'm trying. Can we slow down?",
+          "That hurt. I'm scared too.",
+          "Tell me one thing at a time, please."
         ],
         "note": "Hurt feelings."
       },
@@ -204,27 +203,28 @@
         "action": null,
         "examples": [
           "tell me about granny",
-          "do you believe in ghosts",
-          "I'm a ghost",
           "your grandma sent me",
-          "are you afraid of spirits",
           "who's granny",
           "is your grandmother dead",
-          "do you think I'm a ghost",
           "what was your granny like",
-          "boo I'm haunting you",
-          "why do you call me ghost",
-          "you ever talked to a ghost before",
           "uh does granny know me",
-          "I'm a friend of your gran"
+          "I'm a friend of your gran",
+          "would your granny be proud",
+          "what did your grandmother teach you",
+          "do you miss your granny",
+          "what would granny do",
+          "did your gran give you anything",
+          "what do you remember about grandma",
+          "does this remind you of your granny",
+          "remember what granny used to say"
         ],
         "lines": [
-          "Granny always said to be polite to ghosts. You might wind up neighbors.",
-          "Do you know my Granny up there? She gives the best hugs.",
-          "I figure Granny put you up to calling. She worried about me something fierce.",
-          "Granny said ghosts can walk through walls. Do you knock first?"
+          "I wish Granny was here. She'd know what to do.",
+          "Granny always told me to ask for help when I got lost.",
+          "She gave me my rabbit's foot. I've still got it.",
+          "I miss her. Thanks for asking."
         ],
-        "note": "Family and the supernatural."
+        "note": "Family and memories."
       },
       {
         "id": "common.candy",
@@ -276,7 +276,7 @@
           "Sure thing. Which bit got lost on the wire?",
           "Golly, was I mumbling? Where'd you lose me?",
           "I can say it slower. Which part was fuzzy?",
-          "Sorry, ghost. You want the whole thing again or just the tail end?"
+          "Sorry. You want the whole thing again or just the tail end?"
         ],
         "note": "Ask which part to repeat."
       },
@@ -300,10 +300,10 @@
           "alright I'm gonna let you go"
         ],
         "lines": [
-          "Bye now! Give Granny a squeeze for me.",
-          "So long, ghost. Don't be a stranger!",
-          "Nighty night. Hope the other side's got soft pillows.",
-          "Bye, pal. Sure was nice having company."
+          "Call me again, okay?",
+          "Bye. I'll listen for the phone.",
+          "Thanks for calling.",
+          "Talk to you soon."
         ],
         "note": "Farewell."
       },
@@ -327,10 +327,10 @@
           "hold the damn phone"
         ],
         "lines": [
-          "Okie dokie, I'm staying right here by the phone.",
-          "Take your time. I'll keep this ear warm for you.",
-          "I'll hold on. If you hear breathing, that's me.",
-          "Right here, ghost. Won't budge an inch."
+          "Okay, I'll wait.",
+          "I'm here.",
+          "I'll stay put.",
+          "I won't move."
         ],
         "note": "Remain by the phone."
       }
@@ -356,10 +356,9 @@
           "use the other door"
         ],
         "lines": [
-          "Okie dokie, I'll go through that door across the room.",
-          "Through the door with the squiggles? Sure, I'll head on through.",
-          "I'll let myself out that door. Mind if I set you down?",
-          "Golly, a private tour! I'll go through that door."
+          "I see it. I'll go through.",
+          "I'll try the door across the room.",
+          "Okay. Call me on the other side."
         ],
         "note": "Leave the break room."
       },
@@ -439,7 +438,7 @@
         "lines": [
           "I'm awake! My ears were up first.",
           "Golly, I'm listening. Both eyes wide open.",
-          "Wide awake, ghost. Was I snoring through the phone?",
+          "Wide awake. Was I snoring through the phone?",
           "I'm up, I'm up! Just give my hair a minute."
         ],
         "note": "Verbal prompt only. Ringing wakes sleeping Fud."
@@ -610,7 +609,7 @@
           "I'll try going through that big shutter.",
           "Okie dokie, I'll head through the metal shutter.",
           "I'll see if I can get past that roll up door.",
-          "Through the shutter I go, ghost. I'll mind my hair!"
+          "Through the shutter I go. I'll mind my hair!"
         ],
         "note": "Attempt passage to control."
       }
@@ -742,10 +741,8 @@
         ],
         "note": "Open sprinkler supply.",
         "refuse_lines": [
-          "Mr. Grubb said never touch anything. That's a whole two hands of touching!",
-          "Gee, I better leave that wheel alone. Mr. Grubb said hands off.",
-          "Mr. Grubb said no touching. You reckon he'd mind about the sprinkler valve?",
-          "That red wheel sure looks important. Mr. Grubb said never to meddle!"
+          "The guide told us to leave that wheel alone. Are you sure?",
+          "Will I get in trouble if I turn that?"
         ]
       },
       {
@@ -770,10 +767,9 @@
           "you wont get in truble"
         ],
         "lines": [
-          "Well, if you say so, ghost. What do you need me to touch?",
-          "Granny always said helping comes first. Okie dokie, I'll help!",
-          "Golly, I could be brave for a little while. Tell me what to do.",
-          "I'll take your word for it. You can tell Mr. Grubb I was helping, right?"
+          "Okay. I trust you.",
+          "If you're sure it's safe, I'll help.",
+          "All right. Let's get me out of here."
         ],
         "note": "Grant willingness only. Wait for a specific instruction."
       }
@@ -781,13 +777,10 @@
   },
   "events": {
     "woke_up": [
-      "Hello? Golly, how long was I asleep?",
-      "Sugarbelle, this is... gee, I don't work here. Who's calling?",
-      "Hullo? Is the tour starting up again?",
-      "I'm up, I'm up. Who's ringing me in the middle of a candy dream?"
+      "Hello? I fell asleep on the tour. Where'd everyone go?"
     ],
     "back_at_phone": [
-      "I'm back, ghost. You still there?",
+      "I'm back. You still there?",
       "Got you up to my ear again. What's next?",
       "Fud here, same as before!",
       "Hello again! Sorry if I kept you hanging."
@@ -795,11 +788,11 @@
     "keypad_right": [
       "Green light and a click! That door's unlocked.",
       "Golly, the little light went green and the lock let go!",
-      "It worked, ghost! I heard the kitchen door click open at the lock.",
+      "It worked! I heard the kitchen door click open at the lock.",
       "Green means go, right? That lock sure clicked nice!"
     ],
     "keypad_wrong": [
-      "Bzzzt! Still red, ghost.",
+      "Bzzzt! Still red.",
       "Aw, the keypad buzzed at me. Light's red as a cherry.",
       "Those numbers didn't suit it one bit. Got another bunch?",
       "It went bzzzt and stayed red. Did I get a digit crooked?"
@@ -808,12 +801,12 @@
       "I got to the buttons and drew a blank. Which numbers?",
       "Didn't push a one. Can you tell me the digits in order?",
       "Golly, my finger's ready but I need the numbers.",
-      "Which buttons do I push, ghost? I left 'em alone for now."
+      "Which buttons do I push? I left 'em alone for now."
     ],
     "door_locked": [
       "Kitchen door's locked tight. Little red light by the buttons, too.",
       "I pulled till my elbows hurt. It's locked!",
-      "No luck, ghost. Kitchen door's locked and that number pad's glowing red.",
+      "No luck. Kitchen door's locked and that number pad's glowing red.",
       "That lock's a stubborn one. Reckon those buttons need pressing?"
     ],
     "whiteboard": [
@@ -837,7 +830,7 @@
     "candy_empty": [
       "Aw, shucks. Machine's empty.",
       "I gave it a whack and got a sore hand for my trouble. No candy.",
-      "Nothing came out, ghost. Reckon I ate it dry.",
+      "Nothing came out. Reckon I ate it dry.",
       "All out of candy. Poor thing's got an empty belly."
     ],
     "lever_red": [
@@ -847,22 +840,20 @@
       "That red one made the pipe spit steam. Did you hear me squeak?"
     ],
     "lever_blue": [
-      "The blue one started that taffy machine whirring! Look at all that pink.",
-      "Round and round it goes! That machine's pulling pink taffy.",
-      "Golly, that whirring's the taffy machine. How far can pink taffy stretch?",
-      "Blue got the taffy going! I could watch it stretch all night."
+      "The shutter's open. I can hear someone coming.",
+      "It worked. That big metal door went up."
     ],
     "lever_yellow": [
-      "The yellow one did it! That metal shutter rolled right up.",
-      "What a rattle! Shutter's up and there's a room back there.",
-      "Golly, the whole metal door rolled up like a window shade!",
-      "Yellow sure did the trick. That shutter's wide open!"
+      "The yellow one started that taffy machine whirring! Look at all that pink.",
+      "Round and round it goes! That machine's pulling pink taffy.",
+      "Golly, that whirring's the taffy machine. How far can pink taffy stretch?",
+      "Yellow got the taffy going! I could watch it stretch all night."
     ],
     "shutter_closed": [
       "That shutter's shut tight. I couldn't lift it a lick.",
       "Whew, heavy! That metal door's still down.",
       "I gave it both hands and a knee. Shutter didn't budge.",
-      "Too heavy for me, ghost. Reckon there's a trick to lifting that shutter?"
+      "Too heavy for me. Reckon there's a trick to lifting that shutter?"
     ],
     "breaker_on": [
       "Ka-chunk! Lights came on and the TVs started humming.",
@@ -872,21 +863,21 @@
     ],
     "key_found": [
       "Found a little silver key on a red tag! It's in my pocket.",
-      "Got the key, ghost! There was a note too, all squiggles.",
+      "Got the key! There was a note too, all squiggles.",
       "One silver key, tucked safe beside my rabbit's foot.",
       "Grubb's drawer had a little key in it! I pocketed it, red tag and all."
     ],
     "alarm_no_key": [
       "There's a keyhole, but my house key won't fit.",
       "Golly, this alarm needs a key. Where would Mr. Grubb keep one?",
-      "My house key's no good here. We need the alarm key, ghost.",
+      "My house key's no good here. We need the alarm key.",
       "I tried my own key. Reckon this panel's got a special one?"
     ],
     "alarm_no_power": [
       "I turned the key but the panel stayed dark. Is the power off?",
       "No light, no beep. Reckon this thing needs electricity?",
       "Key fit fine, but that alarm's dark as midnight. I took the key back.",
-      "Nothing doing, ghost. Think we need power to wake that alarm up?"
+      "Nothing doing. Think we need power to wake that alarm up?"
     ],
     "alarm_armed": [
       "It beeped and lit up green! That's good, ain't it?",
@@ -901,10 +892,8 @@
       "Water's running up in those pipes! My arms feel like taffy."
     ],
     "all_done": [
-      "Power, alarm, sprinklers, all ready! Tell Granny her boy helped.",
-      "We did the whole job, ghost! Do you reckon that makes us both heroes?",
-      "Golly, everything's ready. I wish Granny could see me standing this tall.",
-      "All done! When you tell Granny, make sure you say the part where I was scared and helped anyhow."
+      "The power's on. The alarm and the sprinklers are ready!",
+      "I did it! Will the firemen know I'm in here?"
     ]
   }
 }

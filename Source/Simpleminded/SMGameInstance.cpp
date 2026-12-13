@@ -11,6 +11,42 @@
 #include "AudioDevice.h"
 #include "Engine/Engine.h"
 
+#if PLATFORM_WINDOWS && !WITH_EDITOR
+#include "Windows/WindowsHWrapper.h"
+
+// Tryll normally leaves its server alive for other clients. Packaged games
+// spawn a private child on a dedicated port. Never claim an external server.
+static void BindPackagedServer()
+{
+	static HANDLE Job = []() -> HANDLE
+	{
+		JOBOBJECT_EXTENDED_LIMIT_INFORMATION Limits{};
+		Limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+		HANDLE Handle = CreateJobObjectW(nullptr, nullptr);
+		if (Handle && SetInformationJobObject(Handle, JobObjectExtendedLimitInformation, &Limits, sizeof(Limits)))
+			return Handle; // Non-inheritable. Windows closes it even on abnormal game exit.
+		if (Handle) CloseHandle(Handle);
+		return nullptr;
+	}();
+	if (!Job) return;
+	const FString Expected = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Server/tryll_server.exe"));
+	for (FPlatformProcess::FProcEnumerator It; It.MoveNext();)
+	{
+		const auto Info = It.GetCurrent();
+		if (Info.GetParentPID() != FPlatformProcess::GetCurrentProcessId()) continue;
+		if (!FPaths::IsSamePath(Info.GetFullPath(), Expected)) continue;
+		HANDLE Child = OpenProcess(PROCESS_SET_QUOTA | PROCESS_TERMINATE | PROCESS_QUERY_LIMITED_INFORMATION, false, Info.GetPID());
+		if (!Child) continue;
+		BOOL Bound = false;
+		if (IsProcessInJob(Child, Job, &Bound) && !Bound && !AssignProcessToJobObject(Job, Child))
+			UE_LOG(LogSimpleminded, Warning, TEXT("Could not bind the Tryll child to the game (%u)"), (uint32)GetLastError());
+		CloseHandle(Child);
+	}
+}
+#else
+static void BindPackagedServer() {}
+#endif
+
 const TCHAR* USMGameInstance::LlmModel = TEXT("Qwen3.5 9B Abliterated (Q4_K_M)");
 const TCHAR* USMGameInstance::TtsModel = TEXT("Pocket TTS (int8)");
 const TCHAR* USMGameInstance::SttModel = TEXT("Parakeet TDT 0.6B v3 (int8)");
@@ -33,6 +69,7 @@ FString USMGameInstance::VoiceModel()
 void USMGameInstance::Init()
 {
 	Super::Init();
+	BindPackagedServer();
 	auto Add = [this](const TCHAR* Name, const TCHAR* Label, const TCHAR* Tip)
 	{
 		FSMModelState M;
@@ -94,6 +131,7 @@ void USMGameInstance::WriteSave()
 	if (FParse::Param(FCommandLine::Get(), TEXT("smpreview")) ||
 		FParse::Param(FCommandLine::Get(), TEXT("smbench")) ||
 		FParse::Param(FCommandLine::Get(), TEXT("smtest")) ||
+		FParse::Param(FCommandLine::Get(), TEXT("smphases")) ||
 		FParse::Param(FCommandLine::Get(), TEXT("smtour"))) return;
 	if (Save) UGameplayStatics::SaveGameToSlot(Save, GSlot, 0);
 }
@@ -185,6 +223,7 @@ void USMGameInstance::PrepareModels()
 
 void USMGameInstance::HandleConnectionChanged(bool bConnected)
 {
+	if (bConnected) BindPackagedServer();
 	if (!bConnected)
 	{
 		LastError = TEXT("Lost connection to the Tryll Engine; reconnecting...");

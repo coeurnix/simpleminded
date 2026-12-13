@@ -132,6 +132,7 @@ protected:
 	UFUNCTION() void HandleToolCall(const FString& ToolName, const FString& ArgumentsJson);
 	UFUNCTION() void HandleIntent(const FTryllIntentClassification& Classification);
 	FString LastGhostText;
+	FString LastSpoken;
 	UFUNCTION() void HandleAgentError(const FString& Message);
 	UFUNCTION() void HandleTtsStarted();
 	UFUNCTION() void HandleTtsFinished();

@@ -113,10 +113,10 @@ namespace
 			Lines.Add(S); Times.Add(T);
 		};
 		L(0.f, TEXT(""), TEXT(""));
-		L(11.f, TEXT("THE OVERSEER"), TEXT("Well, well. Pouring and emptying, pouring and emptying. Four hundred and twelve years of it."));
-		L(19.f, TEXT("THE OVERSEER"), TEXT("Upstairs has reviewed your file. Prideful. Cruel to the slower among you. But not... altogether rotten."));
-		L(28.f, TEXT("THE OVERSEER"), TEXT("So: one good deed. Save a simple man named Fud. He's locked in a candy factory, and in thirty minutes the owner burns it down for the insurance."));
-		L(40.f, TEXT("THE OVERSEER"), TEXT("You get cameras. And a telephone. Make him turn the alarm and the sprinklers back on... if you can get him to listen."));
+		L(11.f, TEXT("THE OVERSEER"), TEXT("Four hundred and twelve years in Hell. Want out? Save Fud, and you're free."));
+		L(19.f, TEXT("THE OVERSEER"), TEXT("Fud slipped away from a candy factory tour. He ate a whole bin of stale candy and fell asleep."));
+		L(28.f, TEXT("THE OVERSEER"), TEXT("He woke up after closing. The doors lock from outside. In thirty minutes, the owner will burn the factory for insurance money. Fud has no idea."));
+		L(40.f, TEXT("THE OVERSEER"), TEXT("Watch the cameras. Call each room. Guide him to Control. Restore the alarm and sprinklers so the firemen can get him out."));
 	}
 
 	/** Lines shown over the ending movies. Times are seconds into the clip. */
@@ -133,15 +133,15 @@ namespace
 			L(0.5f, TEXT(""), TEXT("12:12 AM. Mr. Grubb strikes a match."), Sys);
 			L(9.f, TEXT(""), TEXT("The alarm wails. The sprinklers roar."), Sys);
 			L(17.f, TEXT(""), TEXT("Fud is carried out, wrapped in a blanket, waving at everyone."), Sys);
-			L(25.f, TEXT("THE OVERSEER"), TEXT("Well. You actually listened to someone. How very unlike you."), Demon);
-			L(32.f, TEXT("THE OVERSEER"), TEXT("A deal is a deal, darling. Turn around."), Demon);
+			L(25.f, TEXT("THE OVERSEER"), TEXT("He waved at your camera. Did you see? He knew you'd still be watching."), Demon);
+			L(32.f, TEXT("THE OVERSEER"), TEXT("Fud's safe. You're free. Turn around."), Demon);
 		}
 		else
 		{
 			L(0.5f, TEXT(""), TEXT("12:12 AM. Mr. Grubb strikes a match."), Sys);
 			L(9.f, TEXT(""), TEXT("The Sugarbelle Candy Co. burns until dawn."), Sys);
-			L(17.f, TEXT("THE OVERSEER"), TEXT("Tsk. All you had to do was talk to him like he mattered."), Demon);
-			L(24.f, TEXT("THE OVERSEER"), TEXT("One thousand more years of timeout. Pick up your glass."), Demon);
+			L(17.f, TEXT("THE OVERSEER"), TEXT("He waited for your call until the line went dead."), Demon);
+			L(24.f, TEXT("THE OVERSEER"), TEXT("Another thousand years. There's your glass."), Demon);
 		}
 	}
 }

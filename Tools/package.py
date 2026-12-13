@@ -30,10 +30,15 @@ def validate():
     found = list(stage.rglob("*.gguf"))
     if {p.name for p in found} != weights or len(found) != len(weights):
         raise RuntimeError(f"Unexpected weights in stage: {found}")
-    for page in (root / "Content/Cinematics").glob("*/index.html"):
-        staged = game / "Content/Cinematics" / page.parent.name / "index.html"
-        if not staged.is_file():
-            raise RuntimeError(f"Cinematic not staged: {staged}")
+    for name in ("Intro", "Ending_Win", "Ending_Lose"):
+        folder = root / "Content/Cinematics" / name
+        for source in [folder / "index.html", *folder.glob("*.svg")]:
+            staged = game / source.relative_to(root)
+            if not staged.is_file() or staged.read_bytes() != source.read_bytes():
+                raise RuntimeError(f"Missing or outdated cinematic asset: {staged}")
+    script = Path("Content/Script/fud_script.json")
+    if (game / script).read_bytes() != script.read_bytes():
+        raise RuntimeError("Outdated Fud script")
     storage = game / "TryllStorage"
     for key in ("s1", "s2", "s3", "s3b", "s3c", "s4"):
         if (storage / f"Simpleminded/fud_script/{key}.index").stat().st_size == 0:
@@ -51,13 +56,35 @@ def validate():
     print("Windows stage:", stage)
 
 
-def make_zip():
+def make_zip(small=False):
     # One folder, Simpleminded/, holding the whole game. Weights and paks are already compressed: store them.
     import zipfile
     out = root / "Saved/Simpleminded-Windows.zip"
-    with zipfile.ZipFile(out, "w", allowZip64=True) as z:
+    launcher = root / "Saved/FirstRun.exe"
+    if small:
+        out = root / "Saved/Simpleminded-Windows-Web.zip"
+        compiler = Path(os.environ["WINDIR"]) / "Microsoft.NET/Framework64/v4.0.30319/csc.exe"
+        sp.run([compiler, "/nologo", "/target:winexe", "/out:" + str(launcher),
+                root / "Tools/FirstRun.cs"], check=True)
+    readme = (root / "README.md").read_text(encoding="utf8")
+    player_notes = readme.split("## Build from source")[0] + "## Credits and licences" + readme.split("## Credits and licences")[1]
+    player_notes = player_notes.replace("Extract the whole Windows folder", "Extract the entire ZIP")
+    player_notes = player_notes.replace("[the music notes](SourceArt/Audio/Music/MUSIC.md)", "the music notes in the source repository")
+    with zipfile.ZipFile(out, "w", allowZip64=True, compresslevel=1) as z:
+        if small:
+            z.write(launcher, "Simpleminded/Simpleminded.exe")
+            player_notes = ("FIRST RUN - Start Simpleminded.exe and choose Download and play. "
+                            "Allow 5.63 GB for Qwen from Hugging Face. Reopen to resume.\n\n" + player_notes)
+        z.writestr("Simpleminded/README.txt", player_notes)
+        z.write(root / "LICENSE", "Simpleminded/LICENSE")
+        z.write(ue / "Extras/Redist/en-us/vc_redist.x64.exe", "Simpleminded/Extras/vc_redist.x64.exe")
         for p in sorted(stage.rglob("*")):
             if p.is_file() and not p.name.startswith("Manifest_"):
+                if small and p.name == "Qwen3.5-9B-abliterated-Q4_K_M.gguf":
+                    continue
+                if small and p == stage / "Simpleminded.exe":
+                    z.write(p, "Simpleminded/SimplemindedStart.exe")
+                    continue
                 stored = p.suffix.lower() in {".gguf", ".onnx", ".ucas", ".utoc", ".pak", ".bin"}
                 z.write(p, Path("Simpleminded") / p.relative_to(stage),
                         zipfile.ZIP_STORED if stored else zipfile.ZIP_DEFLATED)
@@ -66,6 +93,8 @@ def make_zip():
 
 if "--validate" in sys.argv:
     validate()
+    if "--web-zip" in sys.argv:
+        make_zip(True)
     if "--zip" in sys.argv:
         make_zip()
     sys.exit()
@@ -97,5 +126,7 @@ finally:
     receipt.write_bytes(original)
 validate()
 
+if "--web-zip" in sys.argv:
+    make_zip(True)
 if "--zip" in sys.argv:
     make_zip()

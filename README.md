@@ -1,8 +1,8 @@
 # Simpleminded
 
-You have been pouring water in Hell for 412 years. Tonight the Overseer offers you one phone call at a time and thirty minutes to earn your way out.
+Save Fud and you get out of Hell. You have thirty minutes before Mr. Grubb burns Sugarbelle Candy Co. for the insurance money.
 
-Fud is asleep on a couch inside the Sugarbelle Candy Co. factory. You can read the signs on the security cameras. He can reach the controls. He also has good reason to be afraid of Mr. Grubb. Listen to him, remember who matters to him, and help him get out.
+Fud slipped away from a factory tour, ate a pile of stale candy and slept through closing. The doors lock from outside. He has no idea what's coming. Use the security cameras and phones to guide him to the control room. Get the fire alarm and sprinklers working so firefighters can rescue him.
 
 Made with [Tryll Engine](https://tryllengine.com/) for the [AI Companion Jam](https://itch.io/jam/tryll-engine).
 
@@ -18,7 +18,7 @@ Extract the whole Windows folder to a writable location. Keep the folders togeth
 | 1, 2, 3 or Tab | Switch cameras in the current room. |
 | Right-drag or WASD | Pan the camera. |
 | Mouse wheel | Zoom in to read small signs. |
-| H | Hear the Overseer's hint again. |
+| H | Review the Overseer's hint. |
 | Esc | Pause, review the call log, adjust volume or save and leave. |
 
 Try asking Fud what he can see. Give one instruction at a time. He often puts the receiver down to do something and returns to report what happened. Call the next room when he goes through a door. The phone and your patience are both part of the puzzle. In the candy kitchen Mr. Grubb makes his rounds with a flashlight: get Fud hidden and keep the line quiet until he leaves. Then the lights go out, and you steer Fud through the dark over Grubb's walkie-talkie one step at a time, while your cameras see in infrared.
@@ -36,9 +36,11 @@ Use Unreal Engine 5.8 for Win64, Visual Studio C++ tools, Git LFS and the Tryll 
 1. Put `Qwen3.5-9B-abliterated-Q4_K_M.gguf` from [Abiray](https://huggingface.co/Abiray/Qwen3.5-9B-abliterated-GGUF) in `TryllStorage/LocalModels/qwen35-9b-abliterated/`. The project catalogue is `Tryll/simpleminded-models.json`.
 2. Use Tryll Model Manager to install the four support models named in `Config/DefaultGame.ini`. Keep the project storage directory at `TryllStorage`.
 3. Build the `SimplemindedEditor` target in Development, then open `Simpleminded.uproject`. The startup map is `/Game/Maps/L_MainMenu`.
-4. For a local Windows build, close the game, editor and server, set `UE_ROOT` to the UE installation directory, and run `python Tools/package.py` with Python 3.11 or later. This prepares all six intent indexes for Tryll's build-time bake, stages the Production manifest, and verifies the files under `Saved/StagedBuilds/Windows`, including that both maps were cooked. Add `--zip` to also write `Saved/Simpleminded-Windows.zip` (about 6.8 GB, most of it the bundled Qwen3.5 9B); players unzip it anywhere and run `Simpleminded/Simpleminded.exe`. `python Tools/package.py --validate --zip` re-checks and re-zips an existing stage. The server uses llama.cpp's Vulkan backend, so the build runs on NVIDIA, AMD and Intel GPUs and skips the 1.4 GB CUDA payload. That output includes local model weights. Keep it out of source control.
+4. For a local Windows build, close the game, editor and server, set `UE_ROOT` to the UE installation directory, and run `python Tools/package.py` with Python 3.11 or later. This prepares all six intent indexes for Tryll's build-time bake, stages the Production manifest, and verifies the files under `Saved/StagedBuilds/Windows`, including that both maps were cooked. Add `--web-zip` for `Saved/Simpleminded-Windows-Web.zip` (1.55 GiB). Its Windows .NET Framework launcher downloads Qwen from the pinned Hugging Face revision in `Tools/FirstRun.cs`, verifies SHA-256 and then starts Unreal. The Tryll production server itself cannot fetch missing models. Use `--zip` to write `Saved/Simpleminded-Windows.zip` (about 6.8 GiB, most of it the bundled Qwen3.5 9B); players unzip it anywhere and run `Simpleminded/Simpleminded.exe`. `python Tools/package.py --validate --zip` re-checks and re-zips an existing stage. The server uses llama.cpp's Vulkan backend, so the build runs on NVIDIA, AMD and Intel GPUs and skips the 1.4 GB CUDA payload. That output includes local model weights. Keep it out of source control.
 
 The script book is `Content/Script/fud_script.json`. After editing, run the editor executable with the full project path and `/Game/Maps/L_Factory -game -windowed -smbench -unattended`. Read the `[BENCH]` rows in `Saved/Logs/Simpleminded.log`. Add `-smtrust` for the encouraging caller. Use `-smtest -smrescue` for a scripted rescue, `-smtour` for camera checks and `-smpreview -smwalk` for route checks, and `-smphases` (add `-smphasefail` for the caught, steam and wrong-door paths) for Grubb's rounds and the blackout. On a packaged build, add `-smviamenu` so the test enters the factory through the menu, as a player does. These switches suppress save writes. Run one game at a time.
+
+Run `python Tools/fud_script_job/check_runtime.py` to check the shipped dialogue against its authoring copy and detect conflicting phrases in each room. Pass a completed `-smtest -smrescue` log as the argument to verify first-ring response, previous-question recall, patrol, radio navigation and all three rescue systems.
 
 ## Credits and licences
 

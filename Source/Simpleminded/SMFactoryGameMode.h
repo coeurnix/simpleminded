@@ -150,7 +150,8 @@ protected:
 	bool bHintPlayedThisStage = false;
 	bool bPendingHint = false;
 	float HintDelay = 0.f;
-	float RingTime = 0.f;
+	bool bAnswerStarted = false;
+	void TryAnswerCall();
 	bool bFudAwayFromPhone = false;
 	TSet<int32> WarningsPlayed;
 	TArray<FSMSubtitle> CallHistory;
@@ -210,6 +211,7 @@ protected:
 	FString HintCardText;
 	double HintCardAt = -100.0;
 	TArray<bool> FudOnCamera;
+	TArray<uint8> MissedVisibilityChecks;
 	float VisibilityClock = 0.f;
 	void UpdateFudVisibility();
 

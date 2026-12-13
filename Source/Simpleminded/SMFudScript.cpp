@@ -198,8 +198,14 @@ FString SMFudScript::WriteStageKb(ESMStage Stage, const FString& StorageRoot)
 
 FString SMFudScript::Instruction(const FFudIntent& I, bool bAfraid)
 {
+	// A conversational match is context, never a menu of compulsory catchphrases.
+	if (I.Action.IsEmpty() && I.Id.StartsWith(TEXT("common.")))
+	{
+		return TEXT("Answer the caller's actual question in your own words. Use the conversation and your situation. "
+			"Don't promise an action. If you missed the meaning, ask one specific question. Keep it short.");
+	}
 	FString Out = TEXT("YOUR SCRIPT FOR THIS ANSWER. Choose exactly ONE line below. Copy it verbatim and stop immediately "
-		"(only substitute the ghost's exact numbers or color where the "
+		"(only substitute the caller's exact numbers or color where the "
 		"line has {code} or {color}). Say nothing else:\n");
 	// Offer only lines that agree with the game's decision for this turn.
 	Out += Bullets(bAfraid && I.RefuseLines.Num() ? I.RefuseLines : I.Lines);
@@ -244,6 +250,7 @@ FString SMFudScript::EventIdFor(const FString& Text)
 		{ TEXT("don't have a key"), TEXT("alarm_no_key") },
 		{ TEXT("panel is all dark"), TEXT("alarm_no_power") },
 		{ TEXT("ARMED"), TEXT("alarm_armed") },
+		{ TEXT("green light came on and the panel beeped"), TEXT("alarm_armed") },
 		{ TEXT("Water gurgled"), TEXT("valve_opened") },
 		{ TEXT("real hero"), TEXT("all_done") },
 		{ TEXT("every light went out"), TEXT("lights_out") },
@@ -268,7 +275,7 @@ FString SMFudScript::EventInstruction(const FString& WhatHappened, const TArray<
 	FString Out = FString::Printf(TEXT("[EVENT] %s"), *WhatHappened);
 	if (Lines.Num())
 	{
-		Out += TEXT("\nTell the ghost about it with ONE of these lines, word for word or very nearly, and nothing else:\n");
+		Out += TEXT("\nTell the caller about it with ONE of these lines, word for word or very nearly, and nothing else:\n");
 		Out += Bullets(Lines);
 	}
 	return Out;

@@ -606,7 +606,7 @@ FText SSMHud::CameraTip() const
 		return FText::FromString(FString::Printf(TEXT("This room has %d cameras: press 1-%d or click CAM. A green dot means Fud is in view."), G->GetStageCameras().Num(), G->GetStageCameras().Num()));
 	if (G->IsFudVisibleOn(Active)) return FText::GetEmpty();
 	for (int32 i = 0; i < G->GetStageCameras().Num(); ++i)
-		if (G->IsFudVisibleOn(i)) return FText::FromString(FString::Printf(TEXT("Fud is out of view. He's on CAM %d  [%d]"), i + 1, i + 1));
+		if (G->IsFudVisibleOn(i)) return FText::FromString(FString::Printf(TEXT("Try CAM %d for a clearer view of Fud  [%d]"), i + 1, i + 1));
 	return FText::GetEmpty();
 }
 

@@ -1,40 +1,133 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
+<!doctype html>
 <meta charset="utf-8">
-<title>Intro</title>
-<!-- PLACEHOLDER. Replace with the anime-style SVG intro. Contract: SourceArt/Cinematics/WEB_CINEMATICS.md -->
+<title>Sugarbelle</title>
 <style>
-  html, body { margin: 0; height: 100%; background: #070302; overflow: hidden; }
-  svg { width: 100vw; height: 100vh; display: block; }
-  .ember { fill: #ff5a1f; animation: rise linear infinite; }
-  @keyframes rise { from { transform: translateY(0); opacity: 0.9; } to { transform: translateY(-1100px); opacity: 0; } }
+html,body{margin:0;background:#000;overflow:hidden}
+#frame{position:absolute;left:50%;top:50%;width:max(100vw,177.77778vh);aspect-ratio:16/9;transform:translate(-50%,-50%);overflow:hidden}
+#shot,img,svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+#shot,#shot svg{will-change:transform}
+img{visibility:hidden}
 </style>
-</head>
-<body>
+<div id="frame">
+<div id="shot">
+<div id="art"></div>
 <svg viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
-  <defs>
-    <radialGradient id="glow" cx="50%" cy="100%" r="80%">
-      <stop offset="0" stop-color="#7a1606"/><stop offset="1" stop-color="#070302"/>
-    </radialGradient>
-  </defs>
-  <rect width="1920" height="1080" fill="url(#glow)"/>
-  <g id="embers"></g>
+<defs>
+<radialGradient id="gold"><stop stop-color="#fffbd3"/><stop offset=".25" stop-color="#ffc355" stop-opacity=".51"/><stop offset="1" stop-color="#fd4104" stop-opacity="0"/></radialGradient>
+<radialGradient id="red"><stop stop-color="#fff"/><stop offset=".22" stop-color="#ff3159" stop-opacity=".72"/><stop offset="1" stop-color="#ff1240" stop-opacity="0"/></radialGradient>
+<radialGradient id="ice"><stop stop-color="#fff"/><stop offset=".24" stop-color="#79f9ff" stop-opacity=".65"/><stop offset="1" stop-color="#38aaff" stop-opacity="0"/></radialGradient>
+<linearGradient id="shade" x2="0" y2="1"><stop stop-color="#0b0713" stop-opacity="0"/><stop offset="1" stop-color="#060314" stop-opacity=".82"/></linearGradient>
+</defs>
+<g id="light" transform="scale(2.32446 2.33766)"></g></svg>
+</div>
+<svg viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+<g id="air"></g>
+<rect y="792" width="1920" height="288" fill="url(#shade)"/>
+<rect id="flash" width="1920" height="1080" fill="black"/>
 </svg>
+</div>
 <script>
-  // Placeholder animation: rising embers. The game calls window.smStart() when the page is shown.
-  const g = document.getElementById('embers');
-  for (let i = 0; i < 60; i++) {
-    const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-    c.setAttribute('cx', Math.random() * 1920);
-    c.setAttribute('cy', 1080 + Math.random() * 200);
-    c.setAttribute('r', 2 + Math.random() * 4);
-    c.setAttribute('class', 'ember');
-    c.style.animationDuration = (6 + Math.random() * 8) + 's';
-    c.style.animationDelay = (-Math.random() * 14) + 's';
-    g.appendChild(c);
-  }
-  window.smStart = function () {};
+'use strict'
+// Seconds, illustration, initial and final camera scale, focal point in percent.
+const cuts=[[0, "line", 1, 1.13, 75, 44], [1.65, "pour", 1.03, 1.19, 43, 61], [6, "empty", 1.19, 1.01, 51, 62], [11, "walk", 1.01, 1.44, 50, 10], [16.7, "file", 1, 1.12, 50, 25], [19, "tour", 1, 1.09, 62, 35], [24.5, "sleep", 1.14, 1, 37, 29], [27, "snap", 1.09, 1, 71, 20], [30.75, "mill", 1.15, 1, 55, 20], [33.42, "fuel", 1, 1.12, 50, 53], [37.7, "sleep", 1.2, 1.29, 37, 31], [40, "booth", 1.8, 1.3, 50, 36], [44, "booth", 1, 1.075, 73, 65], [50]]
+const end=cuts.at(-1)[0], $=id=>document.getElementById(id)
+const {sin,cos,exp}=Math, clamp=x=>Math.max(0,Math.min(1,x))
+const many=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('')
+const attr=(el,key,v)=>el.setAttribute(key,v)
+const art=new Map()
+for(const [,name] of cuts.slice(0,-1)){
+ if(art.has(name))continue
+ const img=new Image()
+ img.src=name+'.svg'
+ img.alt=''
+ $('art').append(img)
+ art.set(name,img)
+}
+let current=-1,actions=[],visible
+function animate(markup,fn){
+ const id='layer'+actions.length
+ $('light').insertAdjacentHTML('beforeend','<g id="'+id+'">'+markup+'</g>')
+ const node=$(id)
+ actions.push((s,t)=>fn(node,s,t))
+}
+function lamp(x,y,r,color,level){
+ animate(`<circle cx="${x}" cy="${y}" r="${r}" fill="url(#${color})"/>`,(g,s)=>attr(g,'opacity',clamp(level(s))))
+}
+function setup(n){
+ if(visible)visible.style.visibility='hidden'
+ visible=art.get(n)
+ visible.style.visibility='visible'
+ actions=[]
+ $('light').replaceChildren()
+ const flicker=s=>.24+.075*sin(12*s)+.054*cos(21*s)
+ if(n==='snap')lamp(655,62,141,'gold',s=>.09+.12*sin(12*s)+clamp((s-3.39)*3))
+ if(n==='line')lamp(664,203,189,'gold',flicker)
+ if(n==='match')lamp(257,100,124,'gold',s=>.19+flicker(s))
+ if(n==='fire'||n==='spray')lamp(511,126,163,'red',s=>.18+.74*cos(5.3*s)**6)
+ if(n==='fire')lamp(211,375,293,'gold',s=>clamp(s*.4)*(.22+flicker(s)))
+ if(n==='dawn'){
+  lamp(170,258,253,'gold',flicker)
+  lamp(617,233,257,'gold',s=>flicker(s+.9))
+  lamp(783,77,470,'gold',s=>.4*clamp(s/8))
+ }
+ if(n==='rescue'){
+  lamp(71,178,164,'ice',s=>.63*sin(s*5)**4)
+  lamp(645,247,139,'red',s=>.76*cos(s*5)**4)
+ }
+ if(n==='portal')lamp(636,60,353,'gold',s=>.06+.1*s)
+ if(n==='booth'){
+  lamp(413,186,145,'ice',s=>.075+.025*sin(s*21))
+  lamp(590,300,124,'gold',s=>s<7.73?0:.31*cos((s-7.73)*8)**6)
+  animate('<rect x="11" width="801" height="4" fill="#dcffe7" opacity=".055"/>',(g,s)=>attr(g,'transform','translate(0 '+(124+s*63%113)+')'))
+ }
+ if(n==='empty'||n==='pour'){
+  let curve=n==='pour'?'M420 137Q362 154 346 298':'M378 258Q425 271 429 424'
+  animate(`<path d="${curve}" fill="none" stroke="#d6ffff" stroke-linecap="round" stroke-width="2" stroke-dasharray="6 27 12 16" opacity=".85"/>`,(g,s)=>attr(g.firstChild,'stroke-dashoffset',-s*217))
+ }
+ if(n==='spray'){
+  animate('<path fill="none" stroke="#ccfbff" stroke-width="1" opacity=".52"/>',(g,s)=>{
+   let d=''
+   for(let i=0;i<110;i++){
+    let q=(i*.357+s*1.43)%1,u=sin(i*143)
+    d+='M'+Math.round([234,422,587][i%3]+u*q*125)+' '+Math.round([25,48,24][i%3]+q*345)+'l'+Math.round(u*6)+' 15'
+   }
+   attr(g.firstChild,'d',d)
+  })
+ }
+ const cold=['tour','sleep','rescue','booth','spray','mill'].includes(n)
+ $('air').innerHTML=many(cold?12:42,i=>`<path fill="${cold?'#fcffc8':i%3?'#ff8838':'#ffe586'}" opacity="${.19+i%5*.13}" d="M0 0L-2 -2L1 -9L2 -3Z"/>`)
+ const motes=[...$('air').children]
+ actions.push((s,t)=>motes.forEach((m,i)=>{
+  let z=.27+i%11*.104
+  attr(m,'transform',`translate(${(i*357+2120+56*sin(t*z+i))%1980} ${1110-(i*733+t*z*(cold?19:95))%1140}) rotate(${53*sin(t*2+i)}) scale(${z})`)
+ }))
+}
+function frame(time){
+ const t=Math.min(time,end-.00001),i=cuts.findLastIndex(c=>c[0]<=t)
+ const [start,name,a,b,x=50,y=50]=cuts[i]
+ if(i!==current){
+  current=i
+  setup(name)
+  $('shot').style.transformOrigin=x+'% '+y+'%'
+ }
+ const s=t-start,p=s/(cuts[i+1][0]-start)
+ $('shot').style.transform='scale('+(a+(b-a)*p)+')'
+ for(const fn of actions)fn(s,t)
+ const beat=t0=>exp(-8*Math.abs(t-t0))
+ const light=end===50?beat(30.73):Math.max(beat(.5),beat(4.2),.77*beat(9))
+ const out=clamp(1-(end-t)/(end===37?1.25:.5)),black=clamp(1-t*4)
+ attr($('flash'),'fill',black>light||out>light&&end!==37?'black':'#fff2cb')
+ attr($('flash'),'opacity',Math.max(out,black,light<.003?0:light))
+}
+let raf
+window.smStart=()=>{
+ cancelAnimationFrame(raf)
+ const epoch=performance.now()
+ function tick(){
+  let t=(performance.now()-epoch)/1000
+  frame(t)
+  if(t<end)raf=requestAnimationFrame(tick)
+ }
+ tick()
+}
 </script>
-</body>
-</html>
