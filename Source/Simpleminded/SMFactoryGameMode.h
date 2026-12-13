@@ -45,11 +45,24 @@ public:
 	int32 GetActiveCameraIndex() const { return ActiveCamera; }
 	ASMSecurityCamera* GetActiveCamera() const { return StageCameras.IsValidIndex(ActiveCamera) ? StageCameras[ActiveCamera] : nullptr; }
 	bool IsGameOver() const { return bGameOver; }
+	/** While the intro plays over the level, the clock, hints and music wait. */
+	void SetIntroPlaying(bool bPlaying);
+	bool IsIntroPlaying() const { return bIntroPlaying; }
 	bool IsFudReady() const;
 	FString GetObjectiveText() const;
 	const TArray<FSMSubtitle>& GetCallHistory() const { return CallHistory; }
 	FString GetFudStatus() const { return FudStatus; }
 	bool CanTalk() const;
+	/** What Fud has in his pockets, for the HUD. */
+	TArray<FString> GetInventory() const;
+	/** Is Fud in view of this stage camera (updated a few times a second)? */
+	bool IsFudVisibleOn(int32 CameraIndex) const { return FudOnCamera.IsValidIndex(CameraIndex) && FudOnCamera[CameraIndex]; }
+	/** A replayed hint is shown as a card, not spoken again. Empty when none is up. */
+	FString GetHintCard(float& OutAge) const;
+	/** Grubb's rounds: seconds until he comes through the shutter (<0 when he is not on his way). */
+	float GetPatrolCountdown() const;
+	bool IsGrubbInside() const { return PatrolPhase == EPatrol::Inside; }
+	bool IsRadio() const;
 
 	// ── Player actions ──────────────────────────────────────────────────────
 	void PlaceCall();
@@ -65,6 +78,8 @@ public:
 	void ExecuteFudActions(const TArray<FFudAction>& Actions);
 	/** A script intent matched the ghost's words. Returns false when Fud won't act on it (yet). */
 	bool OnFudIntent(const struct FFudIntent& Intent);
+	/** After the ghost talks Fud round, the action he just refused (if any), so he goes and does it. */
+	const struct FFudIntent* TakeRetryIntent();
 
 	/** Debug: jump to a stage (console: SM.Stage N). */
 	void DebugSetStage(int32 NewStage);
@@ -131,6 +146,7 @@ protected:
 	float SaveClock = 0.f;
 	int32 ActiveCamera = 0;
 	bool bGameOver = false;
+	bool bIntroPlaying = false;
 	bool bHintPlayedThisStage = false;
 	bool bPendingHint = false;
 	float HintDelay = 0.f;
@@ -155,6 +171,8 @@ protected:
 	FString PickupEvent() const;
 	bool bFudPersuaded = false;   // control room: he's scared to touch Mr. Grubb's things until reassured
 	int32 FudRefusals = 0;
+	FString RefusedIntent;
+	bool bRetryReady = false;
 	bool bShutterOpen = false;
 	bool bPowerOn = false;
 	bool bHasKey = false;
@@ -163,8 +181,42 @@ protected:
 	int32 WrongCodeCount = 0;
 	int32 CandyCount = 0;
 
+	// ── Grubb's rounds and the blackout (Kettle Room phases) ────────────────
+	void TickPatrol(float DeltaSeconds);
+	void BeginGrubbVisit();
+	void EndGrubbVisit(bool bCaught);
+	void PoseGrubb(const FVector& Location, float Yaw, UAnimSequence* Anim, float Rate = 1.f);
+	void SetKettleLights(bool bOn);
+	void SetNightVision(bool bOn);
+	FVector HideSpot(const FString& Place) const;
+	/** Turns "turn left and take three steps" into steps through the dark; describes where he ends up. */
+	void PlanMoves(const FString& Said, TArray<FFudStep>& Steps, FString& OutReport);
+	void Notice(const FString& Text);
+	enum class EPatrol : uint8 { Waiting, Inside, Gone };
+	EPatrol PatrolPhase = EPatrol::Waiting;
+	float PatrolClock = 0.f, GrubbClock = 0.f, NextFootstep = 0.f;
+	static constexpr float PatrolArriveAt = 50.f; // seconds after the patrol hint starts
+	bool bFudHidden = false;
+	bool bPatrolQueued = false;
+	float PatrolQueueDelay = 0.f;
+	bool bHasRadio = false;
+	bool bKeepCallOnStageChange = false;
+	int32 TimesCaught = 0;
+	UPROPERTY(Transient) TObjectPtr<class ASkeletalMeshActor> Grubb;
+	UPROPERTY(Transient) TObjectPtr<class ASpotLight> GrubbLamp;
+	bool bFootstepsTold = false;
+	UPROPERTY(Transient) TArray<TObjectPtr<class UPointLightComponent>> IrLamps;
+	UAnimSequence* GrubbAnim = nullptr;
+	FString HintCardText;
+	double HintCardAt = -100.0;
+	TArray<bool> FudOnCamera;
+	float VisibilityClock = 0.f;
+	void UpdateFudVisibility();
+
 	void TourStep();
 	void TestTick();
+	void PhaseTestTick();
+	int32 PhaseStep = 0;
 #if !UE_BUILD_SHIPPING
 	void StartRecordingRun();
 	void StopRecordingRun();

@@ -63,8 +63,36 @@ namespace
 		V->bAutoFinishOnSilence = false;   // push-to-talk
 		V->MaxUtteranceMs = 30000;
 		V->HotwordsStoragePath.Path = USMGameInstance::HotwordsRelativePath();
-		V->HotwordsScore = 2.0f;
+		V->HotwordsScore = 1.0f;     // stronger boosts make the recognizer hear hotwords in silence
 		V->bCreateOnConnect = true;
+	}
+
+	/**
+	 * Cleans recognizer artifacts: a word stuttered three or more times ("Grubb Grubb Grubb") is
+	 * noise from boosted vocabulary, and a leading run of it is dropped entirely.
+	 */
+	FString CleanTranscript(const FString& In)
+	{
+		TArray<FString> Words;
+		In.ParseIntoArrayWS(Words);
+		auto Key = [](const FString& W)
+		{
+			FString K = W.ToLower();
+			while (K.Len() && FString(TEXT(".,!?;:")).Contains(K.Right(1))) K.LeftChopInline(1);
+			return K;
+		};
+		TArray<FString> Out;
+		for (int32 i = 0; i < Words.Num();)
+		{
+			int32 Run = 1;
+			while (i + Run < Words.Num() && Key(Words[i + Run]) == Key(Words[i])) ++Run;
+			const bool bStutter = Run >= 3 || (Run == 2 && Key(Words[i]) != TEXT("no") && Key(Words[i]) != TEXT("very"));
+			// A stutter in the first words is noise, along with anything before it ("Mister Grubb Grubb").
+			if (bStutter && i <= 2) Out.Reset();
+			else Out.Add(Words[i]);
+			i += Run;
+		}
+		return FString::Join(Out, TEXT(" "));
 	}
 
 	void AddToViewport(UGameViewportClient* VP, TSharedRef<SWidget> W, int32 Z)
@@ -74,6 +102,21 @@ namespace
 	void RemoveFromViewport(UGameViewportClient* VP, TSharedPtr<SWidget> W)
 	{
 		if (VP && W.IsValid()) VP->RemoveViewportWidgetContent(W.ToSharedRef());
+	}
+
+	/** Lines shown over the intro. Times are seconds into the soundtrack. */
+	void IntroLines(TArray<FSMSubtitle>& Lines, TArray<float>& Times)
+	{
+		auto L = [&](float T, const TCHAR* Who, const TCHAR* Text)
+		{
+			FSMSubtitle S; S.Speaker = Who; S.Text = Text; S.Color = FLinearColor(1.f, 0.5f, 0.4f);
+			Lines.Add(S); Times.Add(T);
+		};
+		L(0.f, TEXT(""), TEXT(""));
+		L(11.f, TEXT("THE OVERSEER"), TEXT("Well, well. Pouring and emptying, pouring and emptying. Four hundred and twelve years of it."));
+		L(19.f, TEXT("THE OVERSEER"), TEXT("Upstairs has reviewed your file. Prideful. Cruel to the slower among you. But not... altogether rotten."));
+		L(28.f, TEXT("THE OVERSEER"), TEXT("So: one good deed. Save a simple man named Fud. He's locked in a candy factory, and in thirty minutes the owner burns it down for the insurance."));
+		L(40.f, TEXT("THE OVERSEER"), TEXT("You get cameras. And a telephone. Make him turn the alarm and the sprinklers back on... if you can get him to listen."));
 	}
 
 	/** Lines shown over the ending movies. Times are seconds into the clip. */
@@ -127,7 +170,7 @@ void ASMPlayerController::BeginPlay()
 	Mode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
 	SetInputMode(Mode);
 
-	Movie = NewObject<USMMovie>(this);
+	Movie = NewObject<USMCinematic>(this);
 
 	if (ASMFactoryGameMode* GM = GetWorld()->GetAuthGameMode<ASMFactoryGameMode>())
 	{
@@ -138,7 +181,16 @@ void ASMPlayerController::BeginPlay()
 	{
 		SAssignNew(Hud, SSMHud).Owner(this);
 		AddToViewport(VP, Hud.ToSharedRef(), 10);
-		if (FParse::Param(FCommandLine::Get(), TEXT("smpreview")))
+		// The intro plays over the factory itself, so the level, textures and Fud's brain warm up behind it.
+		USMGameInstance* GI = USMGameInstance::Get(this);
+		const bool bIntroPreview = FParse::Param(FCommandLine::Get(), TEXT("smpreview")) && FParse::Param(FCommandLine::Get(), TEXT("smintro"));
+		if ((GI && GI->bPlayIntro) || bIntroPreview)
+		{
+			if (GI) GI->bPlayIntro = false;
+			PlayIntro();
+			if (bIntroPreview) PreviewShots(this, TEXT("intro"), {3.f, 13.f, 21.f, 33.f, 44.f, 52.f});
+		}
+		else if (FParse::Param(FCommandLine::Get(), TEXT("smpreview")))
 		{
 			FTimerHandle H;
 			GetWorldTimerManager().SetTimer(H, FTimerDelegate::CreateWeakLambda(this, [this]()
@@ -185,6 +237,9 @@ void ASMPlayerController::SetupInputComponent()
 	InputComponent->BindKey(EKeys::MouseScrollDown, IE_Pressed, this, &ASMPlayerController::OnZoomOut);
 	InputComponent->BindKey(EKeys::SpaceBar, IE_Pressed, this, &ASMPlayerController::OnTalkPressed);
 	InputComponent->BindKey(EKeys::SpaceBar, IE_Released, this, &ASMPlayerController::OnTalkReleased);
+	// Holding the left mouse button on the camera picture works like holding SPACE.
+	InputComponent->BindKey(EKeys::LeftMouseButton, IE_Pressed, this, &ASMPlayerController::OnTalkPressed);
+	InputComponent->BindKey(EKeys::LeftMouseButton, IE_Released, this, &ASMPlayerController::OnTalkReleased);
 	InputComponent->BindKey(EKeys::Enter, IE_Pressed, this, &ASMPlayerController::OnFocusChat);
 	FInputKeyBinding& Esc = InputComponent->BindKey(EKeys::Escape, IE_Pressed, this, &ASMPlayerController::OnEscape);
 	Esc.bExecuteWhenPaused = true;
@@ -195,7 +250,6 @@ void ASMPlayerController::ViewCamera(ASMSecurityCamera* Camera)
 	if (!Camera || AscentCamera || MovieOverlay.IsValid()) return;
 	if (CurrentCamera != Camera)
 	{
-		SwitchFlash = 1.f;
 		if (USoundBase* S = LoadObject<USoundBase>(nullptr, TEXT("/Game/Audio/SFX/SFX_CamSwitch.SFX_CamSwitch"))) UGameplayStatics::PlaySound2D(this, S, 0.5f);
 		if (CurrentCamera) CurrentCamera->ResetView();
 	}
@@ -236,11 +290,13 @@ void ASMPlayerController::HandleTranscript(const FTryllTranscriptUpdate& Update)
 	if (Update.Kind == ETryllTranscriptUpdateKind::UtteranceFinal)
 	{
 		LiveTranscript.Reset();
-		SubmitText(Update.Text);
+		const FString Clean = CleanTranscript(Update.Text);
+		if (Clean != Update.Text) UE_LOG(LogSimpleminded, Log, TEXT("[STT] cleaned \"%s\" -> \"%s\""), *Update.Text, *Clean);
+		SubmitText(Clean);
 	}
 	else if (!Update.Text.IsEmpty())
 	{
-		LiveTranscript = Update.Text;
+		LiveTranscript = CleanTranscript(Update.Text);
 	}
 }
 
@@ -333,7 +389,6 @@ void ASMPlayerController::Tick(float DeltaSeconds)
 		}
 		return;
 	}
-	SwitchFlash = FMath::Max(0.f, SwitchFlash - DeltaSeconds * 6.f);
 
 	// Right-mouse drag pans/tilts the camera within its limits.
 	if (CurrentCamera)
@@ -391,9 +446,9 @@ void ASMPlayerController::ShowEnding(bool bWon)
 	TArray<FSMSubtitle> Lines;
 	TArray<float> Times;
 	EndingLines(bWon, Lines, Times);
-	Movie->Play(this, bWon ? TEXT("Ending_Win.mp4") : TEXT("Ending_Lose.mp4"));
+	Movie->Play(this, bWon ? TEXT("Ending_Win") : TEXT("Ending_Lose"), Times.Num() ? Times.Last() + 7.f : 10.f);
 	TWeakObjectPtr<ASMPlayerController> Weak(this);
-	SAssignNew(MovieOverlay, SSMMovieOverlay)
+	SAssignNew(MovieOverlay, SSMCinematicOverlay)
 		.Movie(Movie)
 		.Lines(Lines)
 		.LineTimes(Times)
@@ -402,6 +457,37 @@ void ASMPlayerController::ShowEnding(bool bWon)
 			if (!Weak.IsValid()) return;
 			if (bWon) Weak->BeginAscent();
 			else Weak->QuitToMenu();
+		}));
+	AddToViewport(VP, MovieOverlay.ToSharedRef(), 100);
+	FSlateApplication::Get().SetKeyboardFocus(MovieOverlay, EFocusCause::SetDirectly);
+}
+
+void ASMPlayerController::PlayIntro()
+{
+	UGameViewportClient* VP = GetWorld()->GetGameViewport();
+	ASMFactoryGameMode* GM = GetWorld()->GetAuthGameMode<ASMFactoryGameMode>();
+	if (GM) GM->SetIntroPlaying(true);
+	TArray<FSMSubtitle> Lines;
+	TArray<float> Times;
+	IntroLines(Lines, Times);
+	Movie->Play(this, TEXT("Intro"), Times.Last() + 9.f);
+	TWeakObjectPtr<ASMPlayerController> Weak(this);
+	SAssignNew(MovieOverlay, SSMCinematicOverlay)
+		.Movie(Movie)
+		.Lines(Lines)
+		.LineTimes(Times)
+		.OnFinished(FSimpleDelegate::CreateLambda([Weak]()
+		{
+			if (!Weak.IsValid()) return;
+			UGameViewportClient* V = Weak->GetWorld()->GetGameViewport();
+			RemoveFromViewport(V, Weak->MovieOverlay);
+			Weak->MovieOverlay.Reset();
+			// Camera switches made while the intro covered the screen were ignored: look through the active one now.
+			if (ASMFactoryGameMode* M = Weak->GetWorld()->GetAuthGameMode<ASMFactoryGameMode>())
+				if (ASMSecurityCamera* Cam = M->GetActiveCamera()) Weak->ViewCamera(Cam);
+			if (USMGameInstance* G = USMGameInstance::Get(Weak.Get())) { G->GetSave()->bSeenIntro = true; G->WriteSave(); }
+			if (ASMFactoryGameMode* M = Weak->GetWorld()->GetAuthGameMode<ASMFactoryGameMode>()) M->SetIntroPlaying(false);
+			if (FParse::Param(FCommandLine::Get(), TEXT("smpreview"))) FGenericPlatformMisc::RequestExit(false);
 		}));
 	AddToViewport(VP, MovieOverlay.ToSharedRef(), 100);
 	FSlateApplication::Get().SetKeyboardFocus(MovieOverlay, EFocusCause::SetDirectly);
@@ -452,7 +538,6 @@ void ASMMenuController::BeginPlay()
 	Voice->OnTranscriptUpdate.AddDynamic(this, &ASMMenuController::HandleMenuTranscript);
 	FInputModeUIOnly Mode;
 	SetInputMode(Mode);
-	Movie = NewObject<USMMovie>(this);
 	if (UGameViewportClient* VP = GetWorld()->GetGameViewport())
 	{
 		SAssignNew(Menu, SSMMainMenu).Owner(this);
@@ -462,8 +547,8 @@ void ASMMenuController::BeginPlay()
 			FTimerHandle H;
 			GetWorldTimerManager().SetTimer(H, FTimerDelegate::CreateWeakLambda(this, [this]()
 			{
-				PlayIntroThen([]() { FGenericPlatformMisc::RequestExit(false); });
-				PreviewShots(this, TEXT("intro"), {3.f, 13.f, 21.f, 33.f, 44.f, 52.f});
+				if (USMGameInstance* GI = USMGameInstance::Get(this)) GI->bPlayIntro = true;
+				OpenFactory();
 			}), 3.f, false);
 		}
 		else if (FParse::Param(FCommandLine::Get(), TEXT("smpreview")))
@@ -490,7 +575,6 @@ void ASMMenuController::EndPlay(const EEndPlayReason::Type Reason)
 	if (UGameViewportClient* VP = GetWorld() ? GetWorld()->GetGameViewport() : nullptr)
 	{
 		RemoveFromViewport(VP, Menu);
-		RemoveFromViewport(VP, MovieOverlay);
 	}
 	Super::EndPlay(Reason);
 }
@@ -513,7 +597,12 @@ void ASMMenuController::StartNewGame()
 		GI->ClearRun();
 		GI->bResumeRun = false;
 	}
-	PlayIntroThen([this]() { OpenFactory(); });
+	if (USMGameInstance* GI = USMGameInstance::Get(this)) GI->bPlayIntro = true;
+	if (MenuMusic) MenuMusic->FadeOut(0.4f, 0.f);
+	if (Menu.IsValid()) Menu->SetVisibility(EVisibility::Collapsed);
+	// Let the menu disappear for a frame before the (blocking) map load.
+	FTimerHandle H;
+	GetWorldTimerManager().SetTimer(H, FTimerDelegate::CreateWeakLambda(this, [this]() { OpenFactory(); }), 0.45f, false);
 }
 
 void ASMMenuController::ContinueGame()
@@ -525,41 +614,4 @@ void ASMMenuController::ContinueGame()
 void ASMMenuController::OpenFactory()
 {
 	UGameplayStatics::OpenLevel(this, FName(GFactoryMap));
-}
-
-void ASMMenuController::PlayIntroThen(TFunction<void()> Then)
-{
-	UGameViewportClient* VP = GetWorld()->GetGameViewport();
-	TArray<FSMSubtitle> Lines;
-	TArray<float> Times;
-	auto L = [&](float T, const TCHAR* Who, const TCHAR* Text)
-	{
-		FSMSubtitle S; S.Speaker = Who; S.Text = Text; S.Color = FLinearColor(1.f, 0.5f, 0.4f);
-		Lines.Add(S); Times.Add(T);
-	};
-	// Match the performance starts in SourceArt/Cinematics/scripts/edit.py.
-	L(0.f, TEXT(""), TEXT(""));
-	L(11.f, TEXT("THE OVERSEER"), TEXT("Well, well. Pouring and emptying, pouring and emptying. Four hundred and twelve years of it."));
-	L(19.f, TEXT("THE OVERSEER"), TEXT("Upstairs has reviewed your file. Prideful. Cruel to the slower among you. But not... altogether rotten."));
-	L(28.f, TEXT("THE OVERSEER"), TEXT("So: one good deed. Save a simple man named Fud. He's locked in a candy factory, and in thirty minutes the owner burns it down for the insurance."));
-	L(40.f, TEXT("THE OVERSEER"), TEXT("You get cameras. And a telephone. Make him turn the alarm and the sprinklers back on... if you can get him to listen."));
-	if (MenuMusic) MenuMusic->FadeOut(0.6f, 0.f);
-	Movie->Play(this, TEXT("Intro.mp4"));
-	TWeakObjectPtr<ASMMenuController> Weak(this);
-	TSharedPtr<TFunction<void()>> ThenPtr = MakeShared<TFunction<void()>>(MoveTemp(Then));
-	if (Menu.IsValid()) Menu->SetVisibility(EVisibility::Collapsed);
-	SAssignNew(MovieOverlay, SSMMovieOverlay)
-		.Movie(Movie)
-		.Lines(Lines)
-		.LineTimes(Times)
-		.OnFinished(FSimpleDelegate::CreateLambda([Weak, ThenPtr]()
-		{
-			if (Weak.IsValid() && ThenPtr.IsValid() && *ThenPtr)
-			{
-				if (USMGameInstance* GI = USMGameInstance::Get(Weak.Get())) { GI->GetSave()->bSeenIntro = true; GI->WriteSave(); }
-				(*ThenPtr)();
-			}
-		}));
-	AddToViewport(VP, MovieOverlay.ToSharedRef(), 100);
-	FSlateApplication::Get().SetKeyboardFocus(MovieOverlay, EFocusCause::SetDirectly);
 }

@@ -12,7 +12,7 @@ public class Simpleminded : ModuleRules
 		{
 			"Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput",
 			"UMG", "Slate", "SlateCore", "AIModule", "NavigationSystem",
-			"MediaAssets", "ImageCore", "Json", "JsonUtilities", "AudioCapture", "AudioCaptureCore",
+			"WebBrowser", "ImageCore", "Json", "JsonUtilities", "AudioCapture", "AudioCaptureCore",
 			"AudioMixer", "AnimGraphRuntime", "TryllClient"
 		});
 	}

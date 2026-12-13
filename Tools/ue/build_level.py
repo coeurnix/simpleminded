@@ -275,8 +275,9 @@ CAMS = [
     ("s2_cam1", "PACKING", (8.4, -4.6, 5.0), (16.0, 2.0, 0.5)),
     ("s2_cam2", "PACKING", (13.0, 4.75, 3.6), (12.0, -5.0, 1.5)),
     ("s2_cam3", "PACKING", (20.0, -1.6, 3.0), (21.9, 2.4, 1.3)),
-    ("s3_cam1", "KETTLE", (22.4, -4.6, 5.5), (29.0, 2.0, 1.0)),
-    ("s3_cam2", "KETTLE", (33.6, 4.6, 4.0), (30.5, -4.5, 1.2)),
+    # CAM 1 looks along the west wall: the doorway Fud comes through and the phone.
+    ("s3_cam1", "KETTLE", (24.2, -4.6, 5.2), (22.5, 2.2, 0.9)),
+    ("s3_cam2", "KETTLE", (22.4, -4.6, 5.5), (29.0, 2.0, 1.0)),
     ("s3_cam3", "KETTLE", (28.4, -2.4, 2.6), (31.0, -4.8, 1.3)),
     ("s4_cam1", "CONTROL", (34.4, -0.4, 2.9), (39.0, -4.0, 1.0)),
     ("s4_cam2", "CONTROL", (40.6, -5.6, 2.9), (35.5, -1.0, 1.2)),
@@ -414,9 +415,7 @@ for at, ext in [((2.4, 0.0, 1.6), (180, 120, 120)), ((13.4, 2.1, 2.0), (90, 90, 
                 ((19.8, 2.1, 2.0), (90, 90, 190)), ((28.0, -2.65, 3.0), (180, 90, 280)), ((37.5, -3.0, 1.6), (200, 120, 120))]:
     d = spawn(unreal.SMDustMotes, V(*at), label="DustMotes", folder="Ambient")
     d.set_editor_property("extent", unreal.Vector(*ext))
-for l in flicker_tubes:
-    f = spawn(unreal.SMFlicker, l.get_actor_location(), label="Flicker", folder="Ambient")
-    f.set_editor_property("target_light", l)
+# No flickering tubes: steady light reads better on the CCTV feeds.
 
 # Break-room wall clock (left of the Packing Floor door) shows the real time. Face normal points -X (into the room).
 spawn(unreal.SMWallClock, V(7.686, 1.25, 2.13), YAW(180), label="WallClock", folder="Ambient")

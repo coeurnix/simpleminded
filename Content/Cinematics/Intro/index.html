@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Intro</title>
+<!-- PLACEHOLDER. Replace with the anime-style SVG intro. Contract: SourceArt/Cinematics/WEB_CINEMATICS.md -->
+<style>
+  html, body { margin: 0; height: 100%; background: #070302; overflow: hidden; }
+  svg { width: 100vw; height: 100vh; display: block; }
+  .ember { fill: #ff5a1f; animation: rise linear infinite; }
+  @keyframes rise { from { transform: translateY(0); opacity: 0.9; } to { transform: translateY(-1100px); opacity: 0; } }
+</style>
+</head>
+<body>
+<svg viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <radialGradient id="glow" cx="50%" cy="100%" r="80%">
+      <stop offset="0" stop-color="#7a1606"/><stop offset="1" stop-color="#070302"/>
+    </radialGradient>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#glow)"/>
+  <g id="embers"></g>
+</svg>
+<script>
+  // Placeholder animation: rising embers. The game calls window.smStart() when the page is shown.
+  const g = document.getElementById('embers');
+  for (let i = 0; i < 60; i++) {
+    const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    c.setAttribute('cx', Math.random() * 1920);
+    c.setAttribute('cy', 1080 + Math.random() * 200);
+    c.setAttribute('r', 2 + Math.random() * 4);
+    c.setAttribute('class', 'ember');
+    c.style.animationDuration = (6 + Math.random() * 8) + 's';
+    c.style.animationDelay = (-Math.random() * 14) + 's';
+    g.appendChild(c);
+  }
+  window.smStart = function () {};
+</script>
+</body>
+</html>

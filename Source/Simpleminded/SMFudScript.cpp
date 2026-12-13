@@ -95,7 +95,7 @@ namespace
 		return B;
 	}
 
-	FString StageKey(ESMStage Stage) { return FString::Printf(TEXT("s%d"), (int32)Stage + 1); }
+	FString StageKey(ESMStage Stage) { return SMGameData::ScriptKey(Stage); }
 
 	FString Bullets(const TArray<FString>& Lines)
 	{
@@ -114,13 +114,20 @@ TArray<const FFudIntent*> SMFudScript::ForStage(ESMStage Stage)
 {
 	TArray<const FFudIntent*> Out;
 	FScriptBook& B = Book();
-	for (const FString& Key : { FString(TEXT("common")), StageKey(Stage) })
+	const TArray<FFudIntent>* Own = B.Stages.Find(StageKey(Stage));
+	// A stage intent named like a common one ("s3c.surroundings") replaces it in that stage.
+	auto Overridden = [Own](const FString& Id)
 	{
-		if (const TArray<FFudIntent>* L = B.Stages.Find(Key))
-		{
-			for (const FFudIntent& I : *L) Out.Add(&I);
-		}
+		if (!Own) return false;
+		const FString Suffix = Id.Mid(Id.Find(TEXT(".")));
+		for (const FFudIntent& I : *Own) if (I.Id.EndsWith(Suffix)) return true;
+		return false;
+	};
+	if (const TArray<FFudIntent>* L = B.Stages.Find(TEXT("common")))
+	{
+		for (const FFudIntent& I : *L) if (!Overridden(I.Id)) Out.Add(&I);
 	}
+	if (Own) for (const FFudIntent& I : *Own) Out.Add(&I);
 	return Out;
 }
 
@@ -199,11 +206,27 @@ FString SMFudScript::Instruction(const FFudIntent& I, bool bAfraid)
 	return Out;
 }
 
+TArray<FString> SMFudScript::AllLines()
+{
+	TArray<FString> Out;
+	auto Fill = [](FString L) { return L.Replace(TEXT("{color}"), TEXT("blue")).Replace(TEXT("{code}"), TEXT("4 7 1 9")); };
+	for (const auto& KV : Book().Stages)
+		for (const FFudIntent& I : KV.Value)
+		{
+			for (const FString& L : I.Lines) Out.AddUnique(Fill(L));
+			for (const FString& L : I.RefuseLines) Out.AddUnique(Fill(L));
+		}
+	for (const auto& KV : Book().Events) for (const FString& L : KV.Value) Out.AddUnique(Fill(L));
+	return Out;
+}
+
 FString SMFudScript::EventIdFor(const FString& Text)
 {
 	// Keyed on phrases of the outcome reports in ASMFactoryGameMode::DoAction / OnFudPickedUp.
 	static const TPair<const TCHAR*, const TCHAR*> Keys[] = {
 		{ TEXT("candy nap"), TEXT("woke_up") },
+		{ TEXT("picked up the ringing phone. Answer it"), TEXT("picked_up") },
+		{ TEXT("You came back to the phone."), TEXT("back_at_phone") },
 		{ TEXT("turned GREEN"), TEXT("keypad_right") },
 		{ TEXT("BZZZT"), TEXT("keypad_wrong") },
 		{ TEXT("didn't know which numbers"), TEXT("keypad_no_code") },
@@ -223,6 +246,12 @@ FString SMFudScript::EventIdFor(const FString& Text)
 		{ TEXT("ARMED"), TEXT("alarm_armed") },
 		{ TEXT("Water gurgled"), TEXT("valve_opened") },
 		{ TEXT("real hero"), TEXT("all_done") },
+		{ TEXT("every light went out"), TEXT("lights_out") },
+		{ TEXT("hot steam hissed"), TEXT("steam_scare") },
+		{ TEXT("cold air"), TEXT("shutter_found") },
+		{ TEXT("marched you back"), TEXT("caught") },
+		{ TEXT("jingling key ring"), TEXT("patrol_turnback") },
+		{ TEXT("can't find the big doorway"), TEXT("dark_no_door") },
 	};
 	FString Best;
 	int32 BestPos = INDEX_NONE;
@@ -300,18 +329,27 @@ FString SMFudScript::ExtractCode(const FString& GhostText)
 
 FString SMFudScript::ExtractColor(const FString& GhostText)
 {
-	FString Choice;
+	FString Choice, Previous;
 	bool bAvoid = false;
 	for (const FString& W : RequestWords(GhostText))
 	{
+		// "steam vent", "taffy mixer": two words of one label name one lever.
+		const bool bSameLabel = (W == TEXT("vent") && Previous == TEXT("steam")) || (W == TEXT("mixer") && Previous == TEXT("taffy"));
+		Previous = W;
+		if (bSameLabel) continue;
 		if (W == TEXT("not") || W == TEXT("dont") || W == TEXT("never") || W == TEXT("avoid") || W == TEXT("except"))
 			bAvoid = true;
 		if (W == TEXT("but") || W == TEXT("instead")) bAvoid = false;
-		if (W != TEXT("red") && W != TEXT("blue") && W != TEXT("yellow")) continue;
+		// The plates under the levers read STEAM VENT, SHUTTER and TAFFY MIXER: a label names its lever as well as a color.
+		FString C = W;
+		if (W == TEXT("steam") || W == TEXT("vent")) C = TEXT("red");
+		else if (W == TEXT("shutter") || W == TEXT("shutters")) C = TEXT("blue");
+		else if (W == TEXT("taffy") || W == TEXT("mixer")) C = TEXT("yellow");
+		if (C != TEXT("red") && C != TEXT("blue") && C != TEXT("yellow")) continue;
 		if (!bAvoid)
 		{
-			if (!Choice.IsEmpty() && Choice != W) return FString();
-			Choice = W;
+			if (!Choice.IsEmpty() && Choice != C) return FString();
+			Choice = C;
 		}
 		bAvoid = false;
 	}

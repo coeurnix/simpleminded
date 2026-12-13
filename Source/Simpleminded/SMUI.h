@@ -9,10 +9,6 @@
 #include "SMTypes.h"
 #include "SMUI.generated.h"
 
-class UMediaPlayer;
-class UMediaTexture;
-class UFileMediaSource;
-class UMediaSoundComponent;
 class ASMPlayerController;
 class ASMMenuController;
 class ASMFactoryGameMode;
@@ -35,39 +31,42 @@ namespace SMUI
 	FLinearColor Bone();
 }
 
-/** Plays an mp4 from Content/Movies into a texture + 2D sound. */
+/**
+ * A cinematic: an HTML/SVG animation in Content/Cinematics/<Name>/index.html (shown in a web view)
+ * plus an optional mixed soundtrack /Game/Audio/Cinematics/<Name>_Mix. Contract: SourceArt/Cinematics/WEB_CINEMATICS.md.
+ */
 UCLASS()
-class SIMPLEMINDED_API USMMovie : public UObject
+class SIMPLEMINDED_API USMCinematic : public UObject
 {
 	GENERATED_BODY()
 public:
-	bool Play(AActor* SoundOwner, const FString& FileName, bool bLoop = false);
+	void Play(UObject* WorldContext, const FString& Name, float FallbackSeconds);
+	/** Starts the clock and the soundtrack (once the page has loaded). */
+	void Start();
 	void Stop();
-	bool IsPlaying() const;
+	void MarkEnded() { bEnded = true; }
+	bool HasPage() const { return !PageUrl.IsEmpty(); }
+	bool IsStarted() const { return bStarted; }
+	const FString& GetUrl() const { return PageUrl; }
 	bool IsFinished() const;
 	float GetTime() const;
-	float GetDuration() const;
-	FSlateBrush& GetBrush() { return Brush; }
 
-	UPROPERTY(Transient) TObjectPtr<UMediaPlayer> Player;
-	UPROPERTY(Transient) TObjectPtr<UMediaTexture> Texture;
-	UPROPERTY(Transient) TObjectPtr<UFileMediaSource> Source;
-	UPROPERTY(Transient) TObjectPtr<UMediaSoundComponent> Sound;
+	UPROPERTY(Transient) TObjectPtr<class UAudioComponent> Audio;
 
 private:
-	UFUNCTION() void HandleEnd();
-	FSlateBrush Brush;
+	FString PageUrl;
+	float Fallback = 10.f;
+	bool bStarted = false;
 	bool bEnded = false;
-	bool bOpened = false;
 	double StartTime = 0.0;
 };
 
-/** Full-screen movie with subtitles track and "hold to skip". */
-class SSMMovieOverlay : public SCompoundWidget
+/** Full-screen cinematic (web view) with subtitle track and "hold to skip". */
+class SSMCinematicOverlay : public SCompoundWidget
 {
 public:
-	SLATE_BEGIN_ARGS(SSMMovieOverlay) {}
-		SLATE_ARGUMENT(USMMovie*, Movie)
+	SLATE_BEGIN_ARGS(SSMCinematicOverlay) {}
+		SLATE_ARGUMENT(USMCinematic*, Movie)
 		SLATE_ARGUMENT(TArray<FSMSubtitle>, Lines)      // shown in order...
 		SLATE_ARGUMENT(TArray<float>, LineTimes)        // ...at these times (seconds)
 		SLATE_EVENT(FSimpleDelegate, OnFinished)
@@ -83,7 +82,8 @@ public:
 
 private:
 	void Finish();
-	TWeakObjectPtr<USMMovie> Movie;
+	TWeakObjectPtr<USMCinematic> Movie;
+	TSharedPtr<class SWebBrowser> Browser;
 	TArray<FSMSubtitle> Lines;
 	TArray<float> LineTimes;
 	FSimpleDelegate OnFinished;
@@ -113,7 +113,10 @@ public:
 private:
 	ASMFactoryGameMode* GM() const;
 	TSharedRef<SWidget> MakeCameraButtons();
-	TSharedRef<SWidget> MakeButton(const FText& Label, FOnClicked OnClick, TAttribute<FSlateColor> Color, int32 FontSize = 22, TAttribute<bool> Enabled = true);
+	TSharedRef<SWidget> MakeButton(TAttribute<FText> Label, FOnClicked OnClick, TAttribute<FSlateColor> Color, int32 FontSize = 22, TAttribute<bool> Enabled = true);
+	TSharedRef<SWidget> MakeSidePanels();
+	FText ChatHint() const;
+	FText CameraTip() const;
 	FText CamLabel() const;
 	FText TimeStamp() const;
 	FText Countdown() const;
@@ -126,8 +129,16 @@ private:
 
 	TWeakObjectPtr<ASMPlayerController> Owner;
 	TSharedPtr<SVerticalBox> SubtitleBox;
+	TSharedPtr<SVerticalBox> NoticeBox;
 	TSharedPtr<SEditableTextBox> Chat;
-	TArray<TPair<FSMSubtitle, float>> Subtitles;
+	/** A spoken line (revealed word by word over RevealSeconds) or a notice; Age counts up. */
+	struct FLine { FSMSubtitle S; float Age = 0.f; float Life = 6.f; };
+	TArray<TSharedRef<FLine>> Subtitles;
+	TArray<TSharedRef<FLine>> Notices;
+	int32 LastNoticeCount = 0;
+	int32 TipStage = -1;
+	float TipAge = 99.f;
+	bool bCameraTipShown = false;
 	FDelegateHandle SubHandle;
 	double Clock = 0.0;
 	int32 LastCount = 0;
@@ -169,6 +180,7 @@ private:
 	TWeakObjectPtr<ASMMenuController> Owner;
 	TSharedPtr<class SWidgetSwitcher> Switcher;
 	TSharedPtr<SVerticalBox> ModelList;
+	bool bModelRowsBuilt = false;
 	FString MicTranscript;
 	bool bMicTesting = false;
 	bool bHeardSpeaker = false;

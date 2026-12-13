@@ -26,6 +26,8 @@ namespace SMFudScript
 
 	/** Fud's menu of reactions to a game outcome ("keypad_right", ...). Empty when unknown. */
 	TArray<FString> EventLines(const FString& EventId);
+	/** Every line Fud can be scripted to say (intent lines, refusals, event lines), placeholders filled in. */
+	TArray<FString> AllLines();
 
 	/**
 	 * Writes the stage's example phrases as a Tryll embedded-string-storage (config + records) under the storage root and

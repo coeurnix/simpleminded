@@ -19,7 +19,7 @@ namespace
 	TArray<FSMStageInfo> BuildStages()
 	{
 		TArray<FSMStageInfo> S;
-		S.SetNum(4);
+		S.SetNum((int32)ESMStage::Count);
 
 		// ── Stage 1: Break Room ───────────────────────────────────────────────
 		{
@@ -89,9 +89,50 @@ namespace
 			};
 		}
 
+		// ── Phase 3b: Grubb's rounds (Kettle Room) ───────────────────────────
+		{
+			FSMStageInfo& I = S[(int32)ESMStage::Patrol];
+			I.Title = TEXT("KETTLE ROOM");
+			I.PhoneId = TEXT("phone_3");
+			I.CameraIds = { TEXT("s3_cam1"), TEXT("s3_cam2"), TEXT("s3_cam3") };
+			I.HintSound = TEXT("/Game/Audio/VO/VO_Hint_Patrol.VO_Hint_Patrol");
+			I.HintText = TEXT("Hear that? Footsteps behind the shutter. Grubb is making his rounds, flashlight and all. "
+				"Hide your lamb before that light finds him, and not a peep while Grubb's in there. That means no ringing phones, darling.");
+			I.Situation = TEXT("You are still in the candy kitchen. The big metal shutter is open now, and from the dark room beyond it "
+				"come heavy footsteps and jingling keys: Mr. Grubb is coming on his rounds with a flashlight! If he finds you, he'll throw you out. "
+				"Good hiding places: behind one of the two giant chocolate kettles, or behind the yellow taffy machine. "
+				"The phone hangs on the wall near the door you came in by.");
+			I.Tools = {
+				Tool(TEXT("hide"), TEXT("Fud puts the phone down, runs to a hiding place and crouches there without a sound."),
+					{ { TEXT("place"), TEXT("Where to hide: kettle or taffy machine.") } }),
+				Tool(TEXT("go_through_shutter"), TEXT("Fud walks toward the open shutter doorway.")),
+				Tool(TEXT("walk_to"), TEXT("Fud walks over to look at something in the room."),
+					{ { TEXT("place"), TEXT("Where to go: kettle, taffy machine, or steam pipe.") } }),
+			};
+		}
+
+		// ── Phase 3c: lights out (Kettle Room) ───────────────────────────────
+		{
+			FSMStageInfo& I = S[(int32)ESMStage::Blackout];
+			I.Title = TEXT("KETTLE ROOM  [IR]");
+			I.PhoneId = TEXT("phone_3");
+			I.CameraIds = { TEXT("s3_cam1"), TEXT("s3_cam2"), TEXT("s3_cam3") };
+			I.HintSound = TEXT("/Game/Audio/VO/VO_Hint_Dark.VO_Hint_Dark");
+			I.HintText = TEXT("Grubb killed the lights on his way out. Your cameras see in the dark; Fud doesn't. "
+				"He's got Grubb's walkie-talkie now, so talk him to the shutter one step at a time. Forward, left, right, stop. And mind that steam pipe.");
+			I.Situation = TEXT("It is pitch black in the candy kitchen. You can't see a thing, not even your own hands. You are holding "
+				"Mr. Grubb's walkie-talkie, so the ghost can talk to you wherever you are. You can only walk the way the ghost tells you, "
+				"step by step: forward, backward, turn left, turn right. Somewhere ahead is the open shutter to Mr. Grubb's control room, "
+				"and the hot steam pipe hisses somewhere near it.");
+			I.Tools = {
+				Tool(TEXT("move_steps"), TEXT("Fud shuffles through the dark exactly as the ghost tells him: steps forward or back, turns left or right.")),
+				Tool(TEXT("go_through_shutter"), TEXT("Fud walks through the shutter doorway, if he is standing right at it.")),
+			};
+		}
+
 		// ── Stage 4: Control Room ─────────────────────────────────────────────
 		{
-			FSMStageInfo& I = S[3];
+			FSMStageInfo& I = S[(int32)ESMStage::Control];
 			I.Title = TEXT("CONTROL ROOM");
 			I.PhoneId = TEXT("phone_4");
 			I.CameraIds = { TEXT("s4_cam1"), TEXT("s4_cam2") };
@@ -119,7 +160,34 @@ namespace
 const FSMStageInfo& SMGameData::Stage(ESMStage Stage)
 {
 	static const TArray<FSMStageInfo> Stages = BuildStages();
-	return Stages[FMath::Clamp((int32)Stage, 0, 3)];
+	return Stages[FMath::Clamp((int32)Stage, 0, Stages.Num() - 1)];
+}
+
+int32 SMGameData::RoomNumber(ESMStage Stage)
+{
+	switch (Stage)
+	{
+	case ESMStage::BreakRoom: return 1;
+	case ESMStage::Packing: return 2;
+	case ESMStage::Kettle: case ESMStage::Patrol: case ESMStage::Blackout: return 3;
+	default: return 4;
+	}
+}
+
+FString SMGameData::ScriptKey(ESMStage Stage)
+{
+	switch (Stage)
+	{
+	case ESMStage::Patrol: return TEXT("s3b");
+	case ESMStage::Blackout: return TEXT("s3c");
+	default: return FString::Printf(TEXT("s%d"), RoomNumber(Stage));
+	}
+}
+
+FString SMGameData::FudVoiceDescription()
+{
+	return TEXT("Realistic male voice in the 20s with American accent. Slightly high pitch, soft warm timbre, "
+		"simple, sweet and earnest, a little dopey, friendly conversational pacing.");
 }
 
 FString SMGameData::FudPersona()
@@ -185,6 +253,6 @@ FString SMGameData::TimeWarningSound(int32 MinutesLeft)
 
 FString SMGameData::Hotwords()
 {
-	return TEXT("Fud\nSugarbelle\nGrubb\nMister Grubb\nbreaker\nsprinkler\nsprinkler valve\nfire alarm\nkeypad\nwhiteboard\n"
+	return TEXT("Fud\nSugarbelle\nbreaker\nsprinkler\nsprinkler valve\nfire alarm\nkeypad\nwhiteboard\n"
 		"shutter\nlever\ntaffy\nvending machine\nconveyor\npacking floor\nkettle\ndesk drawer\nalarm key\nGranny\n");
 }

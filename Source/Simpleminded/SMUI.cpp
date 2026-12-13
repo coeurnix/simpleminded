@@ -8,11 +8,10 @@
 #include "FudCharacter.h"
 #include "Fonts/CompositeFont.h"
 #include "Engine/Texture2D.h"
-#include "MediaPlayer.h"
-#include "MediaTexture.h"
-#include "FileMediaSource.h"
-#include "MediaSoundComponent.h"
 #include "Misc/Paths.h"
+#include "SWebBrowser.h"
+#include "Components/AudioComponent.h"
+#include "Sound/SoundBase.h"
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Styling/CoreStyle.h"
@@ -100,76 +99,96 @@ FString SMUI::FormatClock(float Seconds)
 	return FString::Printf(TEXT("%02d:%02d"), S / 60, S % 60);
 }
 
-// ── Movie ─────────────────────────────────────────────────────────────────────
+// ── Cinematics ────────────────────────────────────────────────────────────────
 
-bool USMMovie::Play(AActor* SoundOwner, const FString& FileName, bool bLoop)
+void USMCinematic::Play(UObject* WorldContext, const FString& Name, float FallbackSeconds)
 {
-	const FString Path = FPaths::ConvertRelativePathToFull(FPaths::Combine(FPaths::ProjectContentDir(), TEXT("Movies"), FileName));
-	if (!FPaths::FileExists(Path))
+	Fallback = FallbackSeconds;
+	bStarted = bEnded = false;
+	const FString Page = FPaths::ConvertRelativePathToFull(FPaths::Combine(FPaths::ProjectContentDir(), TEXT("Cinematics"), Name, TEXT("index.html")));
+	PageUrl.Reset();
+	if (FPaths::FileExists(Page))
 	{
-		UE_LOG(LogSimpleminded, Warning, TEXT("Movie not found: %s"), *Path);
-		bEnded = true;
-		return false;
+		FString P = Page.Replace(TEXT("\\"), TEXT("/")).Replace(TEXT(" "), TEXT("%20"));
+		PageUrl = FString(TEXT("file:///")) + P;
 	}
-	if (!Player)
+	else
 	{
-		Player = NewObject<UMediaPlayer>(this);
-		Player->PlayOnOpen = true;
-		Player->OnEndReached.AddDynamic(this, &USMMovie::HandleEnd);
-		Texture = NewObject<UMediaTexture>(this);
-		Texture->AutoClear = true;
-		Texture->ClearColor = FLinearColor::Black;
-		Texture->SetMediaPlayer(Player);
-		Texture->UpdateResource();
-		Brush.SetResourceObject(Texture);
-		Brush.ImageSize = FVector2D(1920, 1080);
-		Brush.DrawAs = ESlateBrushDrawType::Image;
+		UE_LOG(LogSimpleminded, Log, TEXT("Cinematic page not found (showing captions only): %s"), *Page);
 	}
-	if (SoundOwner && !Sound)
+	const FString SoundPath = FString::Printf(TEXT("/Game/Audio/Cinematics/%s_Mix.%s_Mix"), *Name, *Name);
+	if (USoundBase* Mix = FPackageName::DoesPackageExist(FString::Printf(TEXT("/Game/Audio/Cinematics/%s_Mix"), *Name)) ? LoadObject<USoundBase>(nullptr, *SoundPath) : nullptr)
 	{
-		Sound = NewObject<UMediaSoundComponent>(SoundOwner);
-		Sound->bIsUISound = true;
-		Sound->SetMediaPlayer(Player);
-		Sound->RegisterComponent();
+		Audio = UGameplayStatics::CreateSound2D(WorldContext, Mix, 1.f, 1.f, 0.f, nullptr, false, false);
+		if (Audio) Audio->bIsUISound = true;
 	}
-	if (Sound) Sound->Start();
-	Player->SetLooping(bLoop);
-	Source = NewObject<UFileMediaSource>(this);
-	Source->SetFilePath(Path);
-	bEnded = false;
-	bOpened = Player->OpenSource(Source);
-	StartTime = FPlatformTime::Seconds();
-	return bOpened;
 }
 
-void USMMovie::Stop()
+void USMCinematic::Start()
 {
-	if (Sound) Sound->Stop();
-	if (Player) Player->Close();
+	if (bStarted) return;
+	bStarted = true;
+	StartTime = FPlatformTime::Seconds();
+	if (Audio) Audio->Play();
+}
+
+void USMCinematic::Stop()
+{
+	if (Audio) Audio->Stop();
 	bEnded = true;
 }
 
-void USMMovie::HandleEnd() { bEnded = true; }
-bool USMMovie::IsPlaying() const { return Player && Player->IsPlaying(); }
-bool USMMovie::IsFinished() const
-{
-	// Safety: a movie that never started counts as finished after a short wait.
-	if (bEnded) return true;
-	if (!bOpened) return true;
-	if (!Player || Player->HasError()) return true;
-	const double Seconds = FPlatformTime::Seconds() - StartTime;
-	return !Player->IsPlaying() && ((!Player->IsPreparing() && Seconds > 3.0) || Seconds > 12.0);
-}
-float USMMovie::GetTime() const { return Player ? (float)Player->GetTime().GetTotalSeconds() : 0.f; }
-float USMMovie::GetDuration() const { return Player ? (float)Player->GetDuration().GetTotalSeconds() : 0.f; }
+float USMCinematic::GetTime() const { return bStarted ? float(FPlatformTime::Seconds() - StartTime) : 0.f; }
 
-void SSMMovieOverlay::Construct(const FArguments& InArgs)
+bool USMCinematic::IsFinished() const
+{
+	if (bEnded) return true;
+	if (!bStarted) return false;
+	const float T = GetTime();
+	if (Audio && Audio->Sound) return T > 1.f && !Audio->IsPlaying();
+	return T >= Fallback;
+}
+
+void SSMCinematicOverlay::Construct(const FArguments& InArgs)
 {
 	Movie = InArgs._Movie;
 	Lines = InArgs._Lines;
 	LineTimes = InArgs._LineTimes;
 	OnFinished = InArgs._OnFinished;
 	CurrentColor = FSlateColor(FLinearColor::White);
+
+	TSharedRef<SWidget> Picture = SNullWidget::NullWidget;
+	if (Movie.IsValid() && Movie->HasPage())
+	{
+		TWeakObjectPtr<USMCinematic> WeakMovie = Movie;
+		Picture = SNew(SBox).Visibility(EVisibility::HitTestInvisible)
+		[
+			SAssignNew(Browser, SWebBrowser)
+			.InitialURL(Movie->GetUrl())
+			.ShowControls(false)
+			.ShowAddressBar(false)
+			.ShowErrorMessage(false)
+			.ShowInitialThrobber(false)
+			.SupportsTransparency(false)
+			.BackgroundColor(FColor::Black)
+			.BrowserFrameRate(60)
+			.OnLoadCompleted_Lambda([this, WeakMovie]()
+			{
+				if (!WeakMovie.IsValid() || WeakMovie->IsStarted()) return;
+				WeakMovie->Start();
+				if (Browser.IsValid()) Browser->ExecuteJavascript(TEXT("window.smStart && window.smStart();"));
+			})
+			.OnLoadError_Lambda([WeakMovie]() { if (WeakMovie.IsValid()) WeakMovie->Start(); })
+			.OnTitleChanged_Lambda([WeakMovie](const FText& Title)
+			{
+				if (WeakMovie.IsValid() && Title.ToString().Equals(TEXT("sm:done"), ESearchCase::IgnoreCase)) WeakMovie->MarkEnded();
+			})
+		];
+	}
+	else if (Movie.IsValid())
+	{
+		Movie->Start();
+	}
 
 	ChildSlot
 	[
@@ -180,12 +199,9 @@ void SSMMovieOverlay::Construct(const FArguments& InArgs)
 		]
 		+ SOverlay::Slot()
 		[
-			SNew(SScaleBox).Stretch(EStretch::ScaleToFit)
-			[
-				SNew(SImage)
-				.Image(Movie.IsValid() ? &Movie->GetBrush() : SMUI::WhiteBrush())
-				.ColorAndOpacity_Lambda([this]() { return FLinearColor(1, 1, 1, FMath::Clamp(FadeIn, 0.f, 1.f)); })
-			]
+			SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("NoBorder")).Padding(0)
+			.ColorAndOpacity_Lambda([this]() { return FLinearColor(1, 1, 1, FMath::Clamp(FadeIn, 0.f, 1.f)); })
+			[ Picture ]
 		]
 		+ SOverlay::Slot().VAlign(VAlign_Bottom).HAlign(HAlign_Center).Padding(FMargin(80, 0, 80, 70))
 		[
@@ -226,12 +242,14 @@ void SSMMovieOverlay::Construct(const FArguments& InArgs)
 	];
 }
 
-void SSMMovieOverlay::Tick(const FGeometry& G, const double Time, const float Dt)
+void SSMCinematicOverlay::Tick(const FGeometry& G, const double Time, const float Dt)
 {
 	SCompoundWidget::Tick(G, Time, Dt);
 	if (bDone) return;
 	Elapsed += Dt;
-	FadeIn = FMath::Min(1.f, FadeIn + Dt * 1.5f);
+	// A page that never reports loading still plays its soundtrack and captions.
+	if (Movie.IsValid() && !Movie->IsStarted() && Elapsed > 8.f) Movie->Start();
+	if (Movie.IsValid() && Movie->IsStarted()) FadeIn = FMath::Min(1.f, FadeIn + Dt * 1.5f);
 	SkipHeld = bSkipDown ? SkipHeld + Dt : FMath::Max(0.f, SkipHeld - Dt * 2.f);
 	const float T = Movie.IsValid() ? Movie->GetTime() : Elapsed;
 	int32 Idx = INDEX_NONE;
@@ -248,7 +266,7 @@ void SSMMovieOverlay::Tick(const FGeometry& G, const double Time, const float Dt
 	}
 }
 
-void SSMMovieOverlay::Finish()
+void SSMCinematicOverlay::Finish()
 {
 	if (bDone) return;
 	bDone = true;
@@ -256,14 +274,14 @@ void SSMMovieOverlay::Finish()
 	OnFinished.ExecuteIfBound();
 }
 
-FReply SSMMovieOverlay::OnKeyDown(const FGeometry& G, const FKeyEvent& E)
+FReply SSMCinematicOverlay::OnKeyDown(const FGeometry& G, const FKeyEvent& E)
 {
 	if (E.GetKey() == EKeys::SpaceBar || E.GetKey() == EKeys::Escape || E.GetKey() == EKeys::Enter) { bSkipDown = true; return FReply::Handled(); }
-	return FReply::Unhandled();
+	return FReply::Handled();
 }
-FReply SSMMovieOverlay::OnKeyUp(const FGeometry& G, const FKeyEvent& E) { bSkipDown = false; return FReply::Handled(); }
-FReply SSMMovieOverlay::OnMouseButtonDown(const FGeometry& G, const FPointerEvent& E) { bSkipDown = true; return FReply::Handled(); }
-FReply SSMMovieOverlay::OnMouseButtonUp(const FGeometry& G, const FPointerEvent& E) { bSkipDown = false; return FReply::Handled(); }
+FReply SSMCinematicOverlay::OnKeyUp(const FGeometry& G, const FKeyEvent& E) { bSkipDown = false; return FReply::Handled(); }
+FReply SSMCinematicOverlay::OnMouseButtonDown(const FGeometry& G, const FPointerEvent& E) { bSkipDown = true; return FReply::Handled(); }
+FReply SSMCinematicOverlay::OnMouseButtonUp(const FGeometry& G, const FPointerEvent& E) { bSkipDown = false; return FReply::Handled(); }
 
 // ── CCTV HUD ──────────────────────────────────────────────────────────────────
 
@@ -292,7 +310,7 @@ ASMFactoryGameMode* SSMHud::GM() const
 	return Owner.IsValid() ? Owner->GetWorld()->GetAuthGameMode<ASMFactoryGameMode>() : nullptr;
 }
 
-TSharedRef<SWidget> SSMHud::MakeButton(const FText& Label, FOnClicked OnClick, TAttribute<FSlateColor> Color, int32 FontSize, TAttribute<bool> Enabled)
+TSharedRef<SWidget> SSMHud::MakeButton(TAttribute<FText> Label, FOnClicked OnClick, TAttribute<FSlateColor> Color, int32 FontSize, TAttribute<bool> Enabled)
 {
 	return SNew(SButton)
 		.ButtonColorAndOpacity(Color)
@@ -315,10 +333,28 @@ TSharedRef<SWidget> SSMHud::MakeCameraButtons()
 		[
 			SNew(SBox).Visibility_Lambda([this, i]() { ASMFactoryGameMode* G = GM(); return G && G->GetStageCameras().IsValidIndex(i) ? EVisibility::Visible : EVisibility::Collapsed; })
 			[
-				MakeButton(FText::Format(LOCTEXT("CamN", "CAM {0}"), i + 1),
-					FOnClicked::CreateLambda([this, i]() { if (ASMFactoryGameMode* G = GM()) G->SelectCamera(i); return FReply::Handled(); }),
-					TAttribute<FSlateColor>::CreateLambda([this, i]() { ASMFactoryGameMode* G = GM(); return FSlateColor(G && G->GetActiveCameraIndex() == i ? FLinearColor(0.25f, 0.55f, 0.3f) : FLinearColor(0.16f, 0.16f, 0.16f)); }),
-					20)
+				SNew(SButton)
+				.ButtonColorAndOpacity_Lambda([this, i]() { ASMFactoryGameMode* G = GM(); return FSlateColor(G && G->GetActiveCameraIndex() == i ? FLinearColor(0.25f, 0.55f, 0.3f) : FLinearColor(0.16f, 0.16f, 0.16f)); })
+				.ContentPadding(FMargin(16, 8))
+				.HAlign(HAlign_Center).VAlign(VAlign_Center)
+				.IsFocusable(false)
+				.OnClicked_Lambda([this, i]() { if (ASMFactoryGameMode* G = GM()) G->SelectCamera(i); return FReply::Handled(); })
+				[
+					SNew(SHorizontalBox)
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+					[
+						SNew(STextBlock).Text(FText::Format(LOCTEXT("CamN", "CAM {0}"), i + 1)).Font(SMUI::Font(SMUI::EFont::Mono, 20)).ColorAndOpacity(FLinearColor(0.95f, 0.95f, 0.9f))
+					]
+					// A green dot marks every camera that can see Fud right now.
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(8, 0, 0, 0)
+					[
+						SNew(SBox).WidthOverride(12).HeightOverride(12)
+						[
+							SNew(SImage).Image(FCoreStyle::Get().GetBrush("Icons.FilledCircle"))
+							.ColorAndOpacity_Lambda([this, i]() { ASMFactoryGameMode* G = GM(); return FSlateColor(G && G->IsFudVisibleOn(i) ? FLinearColor(0.2f, 1.f, 0.3f) : FLinearColor(0.f, 0.f, 0.f, 0.f)); })
+						]
+					]
+				]
 			]
 		];
 	}
@@ -337,17 +373,6 @@ void SSMHud::Construct(const FArguments& InArgs)
 	ChildSlot
 	[
 		SNew(SOverlay)
-		// Camera-switch static flash.
-		+ SOverlay::Slot()
-		[
-			SNew(SImage).Image(SMUI::WhiteBrush()).Visibility(EVisibility::HitTestInvisible)
-			.ColorAndOpacity_Lambda([this]()
-			{
-				const float F = Owner.IsValid() ? Owner->GetCameraSwitchFlash() : 0.f;
-				const float N = FMath::FRand() * 0.35f + 0.65f;
-				return FLinearColor(N, N, N, F * 0.85f);
-			})
-		]
 		// Top-left: camera + timestamp.
 		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(48, 36)
 		[
@@ -358,8 +383,38 @@ void SSMHud::Construct(const FArguments& InArgs)
 			[
 				Shadowed(TAttribute<FText>::CreateLambda([this]() { ASMFactoryGameMode* G = GM(); return FText::FromString(G ? G->GetObjectiveText() : FString()); }),
 					SMUI::Font(SMUI::EFont::Condensed, 22), FLinearColor(1.f, 0.85f, 0.5f))
+				]
+				+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)
+				[
+				Shadowed(TAttribute<FText>::CreateLambda([this]()
+					{
+						ASMFactoryGameMode* G = GM();
+						if (!G) return FText::GetEmpty();
+						if (G->IsGrubbInside()) return FText::FromString(FMath::Fmod(Clock, 1.0) < 0.6 ? TEXT("GRUBB IS IN THE ROOM") : TEXT(""));
+						const float T = G->GetPatrolCountdown();
+						return T < 0.f ? FText::GetEmpty() : FText::FromString(FString::Printf(TEXT("GRUBB'S ROUNDS IN %s"), *SMUI::FormatClock(T)));
+					}),
+					SMUI::Font(SMUI::EFont::Mono, 28), FLinearColor(1.f, 0.3f, 0.2f))
+				]
 			]
-		]
+			// Top-center: notices (what happened, not who said what).
+			+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Top).Padding(FMargin(480, 40, 480, 0))
+			[
+				SAssignNew(NoticeBox, SVerticalBox).Visibility(EVisibility::HitTestInvisible)
+			]
+			// Left: the Overseer's hint card, when a hint is replayed.
+			+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Center).Padding(FMargin(48, 0, 0, 60))
+			[
+				MakeSidePanels()
+			]
+			// Above the camera buttons: how the cameras work, and where Fud is.
+			+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(FMargin(26, 0, 0, 98))
+			[
+				SNew(SBox).Visibility(EVisibility::HitTestInvisible)
+				[
+					Shadowed(MakeAttributeSP(this, &SSMHud::CameraTip), SMUI::Font(SMUI::EFont::Condensed, 19), FLinearColor(0.55f, 1.f, 0.6f))
+				]
+			]
 		// Top-right: REC + countdown.
 		+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(48, 36)
 		[
@@ -387,8 +442,29 @@ void SSMHud::Construct(const FArguments& InArgs)
 					[
 						SNew(STextBlock).Text(this, &SSMHud::Countdown).Font(SMUI::Font(SMUI::EFont::Mono, 72)).ColorAndOpacity(this, &SSMHud::CountdownColor)
 					]
+					]
 				]
-			]
+				// What Fud is carrying.
+				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right).Padding(0, 14, 0, 0)
+				[
+					SNew(SBorder).BorderImage(PanelBrush()).BorderBackgroundColor(FLinearColor(0.01f, 0.01f, 0.012f, 0.7f)).Padding(FMargin(14, 6))
+					[
+					SNew(SVerticalBox)
+					+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)
+					[
+						SNew(STextBlock).Text(LOCTEXT("Pockets", "FUD'S POCKETS")).Font(SMUI::Font(SMUI::EFont::Condensed, 15)).ColorAndOpacity(FLinearColor(0.7f, 0.85f, 0.7f, 0.85f))
+					]
+					+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)
+					[
+						SNew(STextBlock).Justification(ETextJustify::Right).Font(SMUI::Font(SMUI::EFont::Body, 17)).ColorAndOpacity(FLinearColor(0.92f, 0.92f, 0.86f))
+						.Text_Lambda([this]()
+						{
+							ASMFactoryGameMode* G = GM();
+							return FText::FromString(G ? FString::Join(G->GetInventory(), TEXT("\n")) : FString());
+						})
+					]
+					]
+				]
 		]
 		// Subtitles.
 		+ SOverlay::Slot().HAlign(HAlign_Fill).VAlign(VAlign_Bottom).Padding(FMargin(110, 0, 110, 146))
@@ -420,7 +496,7 @@ void SSMHud::Construct(const FArguments& InArgs)
 				[
 					SAssignNew(Chat, SEditableTextBox)
 					.Font(SMUI::Font(SMUI::EFont::Body, 20))
-					.HintText(LOCTEXT("ChatHint", "Hold SPACE to talk, or press ENTER to type..."))
+					.HintText(this, &SSMHud::ChatHint)
 					.IsEnabled_Lambda([this]() { ASMFactoryGameMode* G = GM(); return G && G->CanTalk(); })
 					.ClearKeyboardFocusOnCommit(true)
 					.OnTextCommitted_Lambda([this](const FText& T, ETextCommit::Type C)
@@ -473,6 +549,67 @@ void SSMHud::Construct(const FArguments& InArgs)
 	];
 }
 
+TSharedRef<SWidget> SSMHud::MakeSidePanels()
+{
+	return SNew(SBox).WidthOverride(400).Visibility_Lambda([this]()
+		{
+			float Age = 0.f;
+			ASMFactoryGameMode* G = GM();
+			return G && !G->GetHintCard(Age).IsEmpty() ? EVisibility::HitTestInvisible : EVisibility::Collapsed;
+		})
+		[
+			SNew(SBorder).BorderImage(PanelBrush()).BorderBackgroundColor(FLinearColor(0.08f, 0.01f, 0.005f, 0.82f)).Padding(FMargin(18, 12))
+			.ColorAndOpacity_Lambda([this]()
+			{
+				float Age = 0.f;
+				if (ASMFactoryGameMode* G = GM()) G->GetHintCard(Age);
+				return FLinearColor(1, 1, 1, FMath::Clamp(FMath::Min(Age * 4.f, (14.f - Age) * 1.5f), 0.f, 1.f));
+			})
+			[
+				SNew(SVerticalBox)
+				+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 6)
+				[
+					SNew(STextBlock).Text(LOCTEXT("HintCard", "THE OVERSEER'S HINT")).Font(SMUI::Font(SMUI::EFont::BodyBold, 18)).ColorAndOpacity(FLinearColor(1.f, 0.35f, 0.2f))
+				]
+				+ SVerticalBox::Slot().AutoHeight()
+				[
+					SNew(STextBlock).Font(SMUI::Font(SMUI::EFont::Body, 18)).ColorAndOpacity(FLinearColor(0.97f, 0.92f, 0.88f)).AutoWrapText(true)
+					.Text_Lambda([this]() { float Age = 0.f; ASMFactoryGameMode* G = GM(); return FText::FromString(G ? G->GetHintCard(Age) : FString()); })
+				]
+			]
+		];
+}
+
+FText SSMHud::ChatHint() const
+{
+	ASMFactoryGameMode* G = GM();
+	if (!G) return FText::GetEmpty();
+	const bool bRadio = G->IsRadio();
+	switch (G->GetCallState())
+	{
+	case ESMCallState::Ringing: return LOCTEXT("HintRinging", "Ringing... give Fud time to reach the phone.");
+	case ESMCallState::Connected:
+		if (!G->CanTalk()) return bRadio ? LOCTEXT("HintBusyRadio", "Fud is busy. Watch him on the cameras.") : LOCTEXT("HintBusy", "Fud is busy. Stay on the line and watch the cameras.");
+		return LOCTEXT("HintTalk", "Hold SPACE to talk, or press ENTER to type...");
+	default:
+		if (G->GetStage() == ESMStage::Patrol) return LOCTEXT("HintQuiet", "Line closed. Press C to call Fud (careful: phones ring).");
+		return LOCTEXT("HintCall", "Press C to call the room and talk to Fud.");
+	}
+}
+
+FText SSMHud::CameraTip() const
+{
+	ASMFactoryGameMode* G = GM();
+	if (!G || G->GetStageCameras().Num() < 2) return FText::GetEmpty();
+	const int32 Active = G->GetActiveCameraIndex();
+	if (TipAge < 9.f)
+		return FText::FromString(FString::Printf(TEXT("This room has %d cameras: press 1-%d or click CAM. A green dot means Fud is in view."), G->GetStageCameras().Num(), G->GetStageCameras().Num()));
+	if (G->IsFudVisibleOn(Active)) return FText::GetEmpty();
+	for (int32 i = 0; i < G->GetStageCameras().Num(); ++i)
+		if (G->IsFudVisibleOn(i)) return FText::FromString(FString::Printf(TEXT("Fud is out of view. He's on CAM %d  [%d]"), i + 1, i + 1));
+	return FText::GetEmpty();
+}
+
 void SSMHud::FocusChat()
 {
 	if (Chat.IsValid() && Chat->IsEnabled()) FSlateApplication::Get().SetKeyboardFocus(Chat, EFocusCause::SetDirectly);
@@ -485,18 +622,32 @@ bool SSMHud::IsChatFocused() const
 
 void SSMHud::AddSubtitle(const FSMSubtitle& S)
 {
+	if (S.Speaker.IsEmpty())
+	{
+		// Stage directions go up top, out of the way of the conversation.
+		TSharedRef<FLine> L = MakeShared<FLine>();
+		L->S = S;
+		L->Life = 4.5f + S.Text.Len() * 0.03f;
+		Notices.Add(L);
+		while (Notices.Num() > 2) Notices.RemoveAt(0);
+		LastNoticeCount = -1;
+		return;
+	}
 	// Fud's streamed line updates in place.
-	if (Subtitles.Num() > 0 && Subtitles.Last().Key.Speaker == S.Speaker && S.Speaker == TEXT("FUD")
-		&& (S.Text.StartsWith(Subtitles.Last().Key.Text.Left(10)) || Subtitles.Last().Key.Text.IsEmpty()))
+	if (Subtitles.Num() > 0 && Subtitles.Last()->S.Speaker == S.Speaker && S.Speaker == TEXT("FUD")
+		&& (S.Text.StartsWith(Subtitles.Last()->S.Text.Left(10)) || Subtitles.Last()->S.Text.IsEmpty()))
 	{
-		Subtitles.Last().Key = S;
-		Subtitles.Last().Value = 0.f;
+		Subtitles.Last()->S = S;
+		Subtitles.Last()->Age = 0.f;
+		Subtitles.Last()->Life = 5.f + S.Text.Len() * 0.05f;
+		return; // the text attribute picks it up
 	}
-	else
-	{
-		Subtitles.Add({ S, 0.f });
-		while (Subtitles.Num() > 2) Subtitles.RemoveAt(0);
-	}
+	TSharedRef<FLine> L = MakeShared<FLine>();
+	L->S = S;
+	L->Life = S.RevealSeconds + 4.f + S.Text.Len() * 0.03f;
+	if (S.RevealSeconds <= 0.f) L->Life = 6.f + S.Text.Len() * 0.06f;
+	Subtitles.Add(L);
+	while (Subtitles.Num() > 2) Subtitles.RemoveAt(0);
 	LastCount = -1; // force rebuild
 }
 
@@ -507,17 +658,60 @@ void SSMHud::Tick(const FGeometry& G, const double Time, const float Dt)
 	bool bChanged = LastCount < 0;
 	for (int32 i = Subtitles.Num() - 1; i >= 0; --i)
 	{
-		Subtitles[i].Value += Dt;
-		const float Life = 6.f + Subtitles[i].Key.Text.Len() * 0.06f;
-		if (Subtitles[i].Value > Life) { Subtitles.RemoveAt(i); bChanged = true; }
+		Subtitles[i]->Age += Dt;
+		if (Subtitles[i]->Age > Subtitles[i]->Life) { Subtitles.RemoveAt(i); bChanged = true; }
 	}
+	bool bNoticesChanged = LastNoticeCount < 0;
+	for (int32 i = Notices.Num() - 1; i >= 0; --i)
+	{
+		Notices[i]->Age += Dt;
+		if (Notices[i]->Age > Notices[i]->Life) { Notices.RemoveAt(i); bNoticesChanged = true; }
+	}
+	if (bNoticesChanged && NoticeBox.IsValid())
+	{
+		NoticeBox->ClearChildren();
+		for (const TSharedRef<FLine>& L : Notices)
+		{
+			NoticeBox->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0, 2)
+			[
+				SNew(SBorder).BorderImage(PanelBrush()).BorderBackgroundColor(FLinearColor(0.f, 0.f, 0.f, 0.6f)).Padding(FMargin(14, 4))
+				.ColorAndOpacity_Lambda([L]() { return FLinearColor(1, 1, 1, FMath::Clamp((L->Life - L->Age) * 1.5f, 0.f, 1.f)); })
+				[
+					SNew(STextBlock).Text(FText::FromString(L->S.Text)).Font(SMUI::Font(SMUI::EFont::Body, 19)).ColorAndOpacity(FLinearColor(0.85f, 0.88f, 0.85f))
+					.Justification(ETextJustify::Center).WrapTextAt(760.f)
+				]
+			];
+		}
+		LastNoticeCount = Notices.Num();
+	}
+
+	// The camera tip shows the first time a room with several cameras comes up.
+	TipAge += Dt;
+	if (ASMFactoryGameMode* GMode = GM())
+	{
+		if ((int32)GMode->GetStage() != TipStage)
+		{
+			TipStage = (int32)GMode->GetStage();
+			if (!bCameraTipShown && GMode->GetStageCameras().Num() > 1) { bCameraTipShown = true; TipAge = 0.f; }
+		}
+	}
+
 	if (bChanged && SubtitleBox.IsValid())
 	{
 		SubtitleBox->ClearChildren();
-		for (const auto& P : Subtitles)
+		for (const TSharedRef<FLine>& L : Subtitles)
 		{
-			const FSMSubtitle& S = P.Key;
+			const FSMSubtitle& S = L->S;
 			const FString Who = S.Speaker.IsEmpty() ? FString() : S.Speaker + TEXT("   ");
+			// Voiced lines reveal word by word in time with the voice; Fud's arrive already streamed.
+			auto Shown = [L]()
+			{
+				const FString& T = L->S.Text;
+				if (L->S.RevealSeconds <= 0.f || L->Age >= L->S.RevealSeconds) return FText::FromString(T);
+				int32 N = FMath::CeilToInt(T.Len() * FMath::Clamp(L->Age / L->S.RevealSeconds, 0.f, 1.f));
+				while (N < T.Len() && !FChar::IsWhitespace(T[N])) ++N;
+				return FText::FromString(T.Left(N));
+			};
 			SubtitleBox->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0, 2)
 			[
 				SNew(SBorder).BorderImage(PanelBrush()).BorderBackgroundColor(FLinearColor(0.006f, 0.008f, 0.01f, 0.86f)).Padding(FMargin(16, 6))
@@ -529,7 +723,7 @@ void SSMHud::Tick(const FGeometry& G, const double Time, const float Dt)
 					]
 					+ SHorizontalBox::Slot().FillWidth(1.f)
 					[
-						SNew(STextBlock).Text(FText::FromString(S.Text)).Font(SMUI::Font(SMUI::EFont::Body, 22))
+						SNew(STextBlock).Text_Lambda(Shown).Font(SMUI::Font(SMUI::EFont::Body, 22))
 						.ColorAndOpacity(S.Speaker.IsEmpty() ? S.Color : FLinearColor(0.97f, 0.96f, 0.92f))
 						.WrapTextAt(FMath::Clamp(G.GetLocalSize().X - 500.f, 260.f, 920.f))
 					]
@@ -547,7 +741,7 @@ FText SSMHud::CamLabel() const
 {
 	ASMFactoryGameMode* G = GM();
 	if (!G) return FText::GetEmpty();
-	const int32 Stage = (int32)G->GetStage() + 1;
+	const int32 Stage = SMGameData::RoomNumber(G->GetStage());
 	return FText::FromString(FString::Printf(TEXT("CAM %d-%d  %s"), Stage, G->GetActiveCameraIndex() + 1, *SMGameData::Stage(G->GetStage()).Title));
 }
 
@@ -583,6 +777,7 @@ FText SSMHud::CallLabel() const
 {
 	ASMFactoryGameMode* G = GM();
 	if (!G) return FText::GetEmpty();
+	if (G->IsRadio()) return LOCTEXT("Radio", "RADIO ON");
 	switch (G->GetCallState())
 	{
 	case ESMCallState::Ringing: return FMath::Fmod(Clock, 1.0) < 0.5 ? LOCTEXT("Ringing", "RINGING") : LOCTEXT("Ringing2", "RINGING .");
@@ -610,6 +805,11 @@ FSlateColor SSMHud::CallColor() const
 FText SSMHud::TalkLabel() const
 {
 	if (Owner.IsValid() && Owner->IsTalking()) return LOCTEXT("Listening", "LISTENING...");
+	if (ASMFactoryGameMode* G = GM())
+	{
+		if (G->GetCallState() == ESMCallState::Connected && G->GetFud() && G->GetFud()->IsBusyTalking()) return LOCTEXT("FudTalking", "FUD TALKING");
+		if (G->GetFudStatus().StartsWith(TEXT("Fud is thinking"))) return LOCTEXT("FudThinking", "FUD THINKING");
+	}
 	return LOCTEXT("Talk", "HOLD TO TALK");
 }
 
@@ -626,15 +826,9 @@ FText SSMHud::StatusText() const
 	ASMFactoryGameMode* G = GM();
 	if (!G) return FText::GetEmpty();
 	if (!G->IsFudReady()) return LOCTEXT("Brain", "(Fud's brain is warming up...)");
-	if (!G->GetFudStatus().IsEmpty()) return FText::FromString(G->GetFudStatus());
-	if (G->GetCallState() == ESMCallState::Ringing) return LOCTEXT("WaitForPickup", "Keep ringing. Give him time to reach the phone.");
-	if (G->GetCallState() == ESMCallState::Connected)
-	{
-		if (!G->CanTalk()) return LOCTEXT("HoldLine", "Stay on the line. Watch Fud on the cameras.");
-		if (G->GetFud()->IsBusyTalking()) return LOCTEXT("Speaking", "Fud is speaking");
-		return LOCTEXT("YourTurn", "Your turn. Hold SPACE to talk or press ENTER to type.");
-	}
-	return LOCTEXT("CallPrompt", "Call the room to speak to Fud.");
+	// Only trouble shows here; the call state lives in the chat box and the buttons.
+	if (G->GetFudStatus().StartsWith(TEXT("Static"))) return FText::FromString(G->GetFudStatus());
+	return FText::GetEmpty();
 }
 
 EVisibility SSMHud::RecVisibility() const
@@ -706,7 +900,7 @@ void SSMPauseMenu::Construct(const FArguments& InArgs)
 				+ SVerticalBox::Slot().AutoHeight().Padding(0, 24, 0, 0)
 				[
 					SNew(STextBlock).AutoWrapText(true).Font(SMUI::Font(SMUI::EFont::Body, 18)).ColorAndOpacity(FLinearColor(1, 1, 1, 0.7f))
-					.Text(LOCTEXT("Keys", "C  call / hang up      SPACE (hold)  talk      ENTER  type\n1-3 / TAB  cameras      Wheel  zoom      WASD / right-drag  pan\nH  repeat the Overseer's hint      ESC  pause"))
+					.Text(LOCTEXT("Keys", "C  call / hang up      SPACE or left click (hold)  talk      ENTER  type\n1-3 / TAB  cameras      Wheel  zoom      WASD / right-drag  pan\nH  repeat the Overseer's hint      ESC  pause"))
 				]
 			]
 			]
@@ -838,7 +1032,7 @@ void SSMMainMenu::Construct(const FArguments& InArgs)
 				]
 				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 4, 0, 0)
 				[
-					SNew(STextBlock).Text(LOCTEXT("TryllUrl", "tryllengine.com    /    Voice and conversation run on your PC"))
+					SNew(STextBlock).Text(LOCTEXT("TryllUrl", "tryllengine.com"))
 					.Font(SMUI::Font(SMUI::EFont::Body, 18)).ColorAndOpacity(FLinearColor(1.f, 0.55f, 0.3f))
 				]
 			]
@@ -865,11 +1059,7 @@ TSharedRef<SWidget> SSMMainMenu::MakeMenuPage()
 			SNew(STextBlock).Text(LOCTEXT("Title", "SIMPLEMINDED")).Font(SMUI::Font(SMUI::EFont::Title, 118))
 			.ColorAndOpacity(SMUI::Ember()).ShadowOffset(FVector2D(4, 4)).ShadowColorAndOpacity(FLinearColor(0, 0, 0, 0.9f))
 		]
-		+ SVerticalBox::Slot().AutoHeight().Padding(6, 0, 0, 44)
-		[
-			SNew(STextBlock).Text(LOCTEXT("Tag", "Thirty minutes to save Fud. One chance to save your soul."))
-			.Font(SMUI::Font(SMUI::EFont::Body, 26)).ColorAndOpacity(SMUI::Bone())
-		]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 44)
 		+ SVerticalBox::Slot().AutoHeight()
 		[
 			MenuButton(bCanContinue ? LOCTEXT("Continue", "Continue") : LOCTEXT("Start", "Begin Your Penance"),
@@ -988,11 +1178,7 @@ TSharedRef<SWidget> SSMMainMenu::MakeSetupPage()
 			]
 		]
 		// Models
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 22, 0, 4)[ Heading(LOCTEXT("Models", "3. Fud's on-device AI (Tryll Engine)")) ]
-		+ SVerticalBox::Slot().AutoHeight()
-		[
-			Body(LOCTEXT("ModelsBody", "Fud runs locally. Keep this screen open until all five components are ready. You can play entirely by typing."), 0.7f)
-		]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 22, 0, 4)[ Heading(LOCTEXT("Models", "3. Tryll Engine Initialization")) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)
 		[
 			SAssignNew(ModelList, SVerticalBox)
@@ -1128,44 +1314,76 @@ void SSMMainMenu::Tick(const FGeometry& G, const double Time, const float Dt)
 		if (!GSMMenuTranscript.IsEmpty()) MicTranscript = GSMMenuTranscript;
 	}
 
-	// Rebuild at most four times per second, only on the setup page.
-	if (Glow < .25f || !Switcher.IsValid() || Switcher->GetActiveWidgetIndex() != 1) return;
-	Glow = 0.f;
-	if (ModelList.IsValid() && Owner.IsValid())
+	// Build the component rows once; every value inside is a live attribute, so nothing is re-laid out.
+	if (bModelRowsBuilt || !ModelList.IsValid() || !Owner.IsValid()) return;
+	USMGameInstance* GI = USMGameInstance::Get(Owner.Get());
+	if (!GI) return;
+	bModelRowsBuilt = true;
+	TWeakObjectPtr<ASMMenuController> O = Owner;
+	auto State = [O](int32 I) -> const FSMModelState*
 	{
-		USMGameInstance* GI = USMGameInstance::Get(Owner.Get());
-		if (!GI) return;
-		ModelList->ClearChildren();
-		if (!GI->IsTryllConnected())
-		{
-			ModelList->AddSlot().AutoHeight()
+		USMGameInstance* G = O.IsValid() ? USMGameInstance::Get(O.Get()) : nullptr;
+		return G && G->GetModelStates().IsValidIndex(I) ? &G->GetModelStates()[I] : nullptr;
+	};
+	ModelList->AddSlot().AutoHeight()
+	[
+		SNew(STextBlock).Font(SMUI::Font(SMUI::EFont::Body, 20)).ColorAndOpacity(FLinearColor(1, 0.75f, 0.4f))
+		.Visibility_Lambda([O]() { USMGameInstance* G = O.IsValid() ? USMGameInstance::Get(O.Get()) : nullptr; return G && !G->IsTryllConnected() ? EVisibility::Visible : EVisibility::Collapsed; })
+		.Text_Lambda([O]() { USMGameInstance* G = O.IsValid() ? USMGameInstance::Get(O.Get()) : nullptr; return G ? FText::FromString(G->GetTryllStatusText()) : FText::GetEmpty(); })
+	];
+	static FProgressBarStyle BarStyle = []()
+	{
+		FProgressBarStyle S = FCoreStyle::Get().GetWidgetStyle<FProgressBarStyle>("ProgressBar");
+		FSlateBrush Bg = *SMUI::WhiteBrush();
+		Bg.TintColor = FSlateColor(FLinearColor(1, 1, 1, 0.12f));
+		FSlateBrush Fill = *SMUI::WhiteBrush();
+		Fill.TintColor = FSlateColor(FLinearColor::White);
+		S.SetBackgroundImage(Bg).SetFillImage(Fill).SetMarqueeImage(Fill);
+		return S;
+	}();
+	for (int32 I = 0; I < GI->GetModelStates().Num(); ++I)
+	{
+		const FSMModelState& M = GI->GetModelStates()[I];
+		ModelList->AddSlot().AutoHeight().Padding(0, 3)
+		[
+			SNew(SHorizontalBox)
+			.ToolTipText(FText::FromString(M.Tip))
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 			[
-				SNew(STextBlock).Text(FText::FromString(GI->GetTryllStatusText())).Font(SMUI::Font(SMUI::EFont::Body, 20)).ColorAndOpacity(FLinearColor(1, 0.75f, 0.4f))
-			];
-		}
-		for (const FSMModelState& M : GI->GetModelStates())
-		{
-			FString State;
-			FLinearColor C(0.93f, 0.89f, 0.8f);
-			if (M.bReady) { State = TEXT("ready"); C = FLinearColor(0.5f, 1.f, 0.55f); }
-			else if (!M.Error.IsEmpty()) { State = TEXT("error: ") + M.Error.Left(90); C = FLinearColor(1, 0.4f, 0.3f); }
-			else if (M.bDownloading) State = FString::Printf(TEXT("downloading %.0f%%"), M.Percent);
-			else State = TEXT("waiting");
-			const float Pct = M.bReady ? 1.f : M.Percent / 100.f;
-			ModelList->AddSlot().AutoHeight().Padding(0, 3)
+				SNew(SBox).WidthOverride(110)
+				[ SNew(STextBlock).Text(FText::FromString(M.Label)).Font(SMUI::Font(SMUI::EFont::BodyBold, 22)).ColorAndOpacity(SMUI::Bone()).ToolTipText(FText::FromString(M.Tip)) ]
+			]
+			+ SHorizontalBox::Slot().FillWidth(0.5f).VAlign(VAlign_Center).Padding(10, 0)
 			[
-				SNew(SHorizontalBox)
-				+ SHorizontalBox::Slot().FillWidth(0.45f).VAlign(VAlign_Center)
-				[ SNew(STextBlock).Text(FText::FromString(M.Label)).Font(SMUI::Font(SMUI::EFont::Body, 20)).ColorAndOpacity(SMUI::Bone()) ]
-				+ SHorizontalBox::Slot().FillWidth(0.25f).VAlign(VAlign_Center).Padding(10, 0)
+				SNew(SBox).HeightOverride(8)
 				[
-					SNew(SBox).HeightOverride(8)
-					[ SNew(SProgressBar).Percent(Pct).FillColorAndOpacity(M.bReady ? FLinearColor(0.3f, 0.8f, 0.35f) : SMUI::Ember()) ]
+					SNew(SProgressBar)
+					.Style(&BarStyle)
+					.Percent_Lambda([State, I]() -> TOptional<float> { const FSMModelState* S = State(I); return S ? (S->bReady ? 1.f : S->Percent / 100.f) : 0.f; })
+					.FillColorAndOpacity_Lambda([State, I]() { const FSMModelState* S = State(I); return FSlateColor(S && S->bReady ? FLinearColor(0.3f, 0.8f, 0.35f) : SMUI::Ember()); })
 				]
-				+ SHorizontalBox::Slot().FillWidth(0.3f).VAlign(VAlign_Center)
-				[ SNew(STextBlock).Text(FText::FromString(State)).Font(SMUI::Font(SMUI::EFont::Condensed, 20)).ColorAndOpacity(C) ]
-			];
-		}
+			]
+			+ SHorizontalBox::Slot().FillWidth(0.5f).VAlign(VAlign_Center)
+			[
+				SNew(STextBlock).Font(SMUI::Font(SMUI::EFont::Condensed, 20))
+				.Text_Lambda([State, I]()
+				{
+					const FSMModelState* S = State(I);
+					if (!S) return FText::GetEmpty();
+					if (S->bReady) return FText::FromString(TEXT("ready"));
+					if (!S->Error.IsEmpty()) return FText::FromString(TEXT("error: ") + S->Error.Left(90));
+					if (S->bDownloading) return FText::FromString(FString::Printf(TEXT("downloading %.0f%%"), S->Percent));
+					return FText::FromString(TEXT("waiting"));
+				})
+				.ColorAndOpacity_Lambda([State, I]()
+				{
+					const FSMModelState* S = State(I);
+					if (S && S->bReady) return FSlateColor(FLinearColor(0.5f, 1.f, 0.55f));
+					if (S && !S->Error.IsEmpty()) return FSlateColor(FLinearColor(1, 0.4f, 0.3f));
+					return FSlateColor(FLinearColor(0.93f, 0.89f, 0.8f));
+				})
+			]
+		];
 	}
 }
 

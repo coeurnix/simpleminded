@@ -21,7 +21,7 @@ Extract the whole Windows folder to a writable location. Keep the folders togeth
 | H | Hear the Overseer's hint again. |
 | Esc | Pause, review the call log, adjust volume or save and leave. |
 
-Try asking Fud what he can see. Give one instruction at a time. He often puts the receiver down to do something and returns to report what happened. Call the next room when he goes through a door. The phone and your patience are both part of the puzzle.
+Try asking Fud what he can see. Give one instruction at a time. He often puts the receiver down to do something and returns to report what happened. Call the next room when he goes through a door. The phone and your patience are both part of the puzzle. In the candy kitchen Mr. Grubb makes his rounds with a flashlight: get Fud hidden and keep the line quiet until he leaves. Then the lights go out, and you steer Fud through the dark over Grubb's walkie-talkie one step at a time, while your cameras see in infrared.
 
 ## How the companion works
 
@@ -36,9 +36,9 @@ Use Unreal Engine 5.8 for Win64, Visual Studio C++ tools, Git LFS and the Tryll 
 1. Put `Qwen3.5-9B-abliterated-Q4_K_M.gguf` from [Abiray](https://huggingface.co/Abiray/Qwen3.5-9B-abliterated-GGUF) in `TryllStorage/LocalModels/qwen35-9b-abliterated/`. The project catalogue is `Tryll/simpleminded-models.json`.
 2. Use Tryll Model Manager to install the four support models named in `Config/DefaultGame.ini`. Keep the project storage directory at `TryllStorage`.
 3. Build the `SimplemindedEditor` target in Development, then open `Simpleminded.uproject`. The startup map is `/Game/Maps/L_MainMenu`.
-4. For a local Windows build, close the game, editor and server, set `UE_ROOT` to the UE installation directory, and run `python Tools/package.py` with Python 3.11 or later. This prepares all four intent indexes for Tryll's build-time bake, stages the Production manifest, and verifies the files under `Saved/StagedBuilds/Windows`. That output includes local model weights. Keep it out of source control.
+4. For a local Windows build, close the game, editor and server, set `UE_ROOT` to the UE installation directory, and run `python Tools/package.py` with Python 3.11 or later. This prepares all six intent indexes for Tryll's build-time bake, stages the Production manifest, and verifies the files under `Saved/StagedBuilds/Windows`. That output includes local model weights. Keep it out of source control.
 
-The script book is `Content/Script/fud_script.json`. After editing, run the editor executable with the full project path and `/Game/Maps/L_Factory -game -windowed -smbench -unattended`. Read the `[BENCH]` rows in `Saved/Logs/Simpleminded.log`. Add `-smtrust` for the encouraging caller. Use `-smtest -smrescue` for a scripted rescue, `-smtour` for camera checks and `-smpreview -smwalk` for route checks. These switches suppress save writes. Run one game at a time.
+The script book is `Content/Script/fud_script.json`. After editing, run the editor executable with the full project path and `/Game/Maps/L_Factory -game -windowed -smbench -unattended`. Read the `[BENCH]` rows in `Saved/Logs/Simpleminded.log`. Add `-smtrust` for the encouraging caller. Use `-smtest -smrescue` for a scripted rescue, `-smtour` for camera checks and `-smpreview -smwalk` for route checks, and `-smphases` (add `-smphasefail` for the caught, steam and wrong-door paths) for Grubb's rounds and the blackout. These switches suppress save writes. Run one game at a time.
 
 ## Credits and licences
 

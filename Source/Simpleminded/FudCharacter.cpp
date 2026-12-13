@@ -16,6 +16,7 @@
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 #include "TryllAgentComponent.h"
+#include "TryllAgent.h"
 #include "TryllSpeakerComponent.h"
 #include "TryllWorkflowAsset.h"
 #include "TryllVoiceProfile.h"
@@ -25,10 +26,11 @@
 #include "TryllIntentClassification.h"
 #include "TryllRuntimeSettings.h"
 #include "SMFudScript.h"
+#include "Misc/FileHelper.h"
+#include "HAL/FileManager.h"
 
 namespace
 {
-	const TCHAR* GVoiceModel = TEXT("Pocket TTS (int8)");
 	const TCHAR* GAnimDir = TEXT("/Game/Characters/Fud/Anims/");
 	const FName GHandBone = TEXT("Bip01 R Hand");
 
@@ -199,8 +201,9 @@ void AFudCharacter::ConfigureAgentForStage(ESMStage Stage, const FString& Memory
 	Reply->OutputFilter.bStripAsteriskSpans = true;
 	Reply->OutputFilter.bStripSpeakerPrefix = true;
 	Reply->OutputFilter.bStripParenSpans = true;
-	Reply->MinSentenceChars = 10;
-	Reply->FirstChunkMaxChars = 70;
+	// Speak each line in one piece: separate synthesis calls per clause left long, unnatural gaps at commas.
+	Reply->MinSentenceChars = 400;
+	Reply->FirstChunkMaxChars = 0;
 	Reply->DefaultExit = TEXT("gate");
 
 	// 2) gate: game events ("[EVENT] ...") only get a spoken reaction, never actions.
@@ -314,21 +317,16 @@ void AFudCharacter::ConfigureAgentForStage(ESMStage Stage, const FString& Memory
 	const FString Llm = USMGameInstance::LlmModel;
 	if (bScript)
 	{
-		// Unmatched speech must not reach generation or trigger an action.
-		auto* Clarify = UTryllNodeParamsFactory::MakeCannedResponseParams(Workflow);
-		for (const TCHAR* Line : {
-			TEXT("Golly, ghost, you lost me. What should I do next?"),
-			TEXT("Could you say that simpler? My ears are still full of sugar."),
-			TEXT("Gee, I dunno. Could you point me at something in here?") })
-		{
-			FTryllLocalizableText Answer;
-			Answer.Text = Line;
-			Clarify->Lines.Add(Answer);
-		}
-		Clarify->DefaultExit = TEXT("speak");
-		auto* Speak = UTryllNodeParamsFactory::MakeSpeakParams(Workflow);
-		Speak->bOverrideInput = true;
-		Speak->Input = FTryllSlotInput(TEXT("clarify"));
+		// Unmatched speech never triggers an action, but Fud still answers it in character, with the call so far in mind
+		// (the agent keeps the conversation), so "Don't worry, it won't" or small talk gets a real reply.
+		auto* Clarify = DuplicateObject<UTryllGenerateAndSpeakParams>(Reply, Workflow);
+		Clarify->Template = Reply->Template + TEXT(
+			"This time the ghost did not ask for anything you know how to do. Answer what the ghost just said in one or two short "
+			"sentences, in character, remembering what was said on this call. Do not say you will go anywhere, touch or do anything. "
+			"If the ghost seems to want something done, ask them to say plainly what.\n");
+		Clarify->Sampling.Temperature = 0.6f;
+		Clarify->Sampling.MaxTokens = 48;
+		Clarify->DefaultExit = TEXT("");
 		// A matched action is a commitment. Route to a per-action grammar so
 		// the model can choose phrasing but cannot contradict game state.
 		auto* Decision = UTryllNodeParamsFactory::MakeTransformParams(Workflow);
@@ -338,7 +336,6 @@ void AFudCharacter::ConfigureAgentForStage(ESMStage Stage, const FString& Memory
 		Graph.AddNode(TEXT("gate"), Gate)
 			.AddNode(TEXT("decision"), Decision)
 			.AddNode(TEXT("clarify"), Clarify)
-			.AddNode(TEXT("speak"), Speak)
 			.AddNode(TEXT("classify"), Classify)
 			.AddNode(TEXT("trust"), Trust)
 			.AddNode(TEXT("hesitate"), Hesitate)
@@ -372,6 +369,7 @@ void AFudCharacter::ConfigureAgentForStage(ESMStage Stage, const FString& Memory
 					auto* VoiceNode = UTryllNodeParamsFactory::MakeSpeakParams(Workflow);
 					VoiceNode->bOverrideInput = true;
 					VoiceNode->Input = FTryllSlotInput(Node);
+					VoiceNode->MinSentenceChars = 400;
 					Graph.AddNode(Node, Echo).AddNode(Echo->DefaultExit, VoiceNode);
 					return;
 				}
@@ -404,6 +402,14 @@ void AFudCharacter::ConfigureAgentForStage(ESMStage Stage, const FString& Memory
 			.Build();
 	}
 
+	if (FParse::Param(FCommandLine::Get(), TEXT("smttsall")))
+	{
+		// Voice check: speak each message verbatim (no LLM), exactly as the game's voice pipeline would.
+		auto* Say = UTryllNodeParamsFactory::MakeSpeakParams(Workflow);
+		Say->MinSentenceChars = 400;
+		Workflow->Graph = FTryllGraphBuilder().AddNode(TEXT("say"), Say).SetStartNode(TEXT("say")).SetDefaultModelName(Llm).Build();
+	}
+
 	auto MakeVar = [](const TCHAR* Name, const FString& Value)
 	{
 		FTryllVariableDecl D;
@@ -432,26 +438,51 @@ void AFudCharacter::ConfigureAgentForStage(ESMStage Stage, const FString& Memory
 	{
 		Voice = NewObject<UTryllVoiceProfile>(this, TEXT("FudVoiceProfile"));
 		FTryllVoiceProfileData& V = Voice->Voice;
-		V.TtsModelName = FTryllModelName(GVoiceModel);
-		// Pocket TTS clones Fud from a reference clip; each mood is its own clip of the same voice.
-		auto Clip = [](const TCHAR* Mood) { FTryllStoragePath P; P.Path = FString::Printf(TEXT("Simpleminded/voices/fud/%s.wav"), Mood); return P; };
-		V.ReferenceVoice = Clip(TEXT("neutral"));
-		V.SentenceGapMs = 250.f;
-		auto Mode = [&Clip](const TCHAR* Name, float SpeedScale)
+		const FString Model = USMGameInstance::VoiceModel();
+		V.TtsModelName = FTryllModelName(Model);
+		V.SentenceGapMs = 120.f;
+		if (Model.StartsWith(TEXT("Maya1")))
 		{
-			FTryllDeliveryMode M;
-			M.Name = Name;
-			M.ReferenceVoice = Clip(Name);
-			M.SpeedScale = SpeedScale;
-			return M;
-		};
-		V.DeliveryModes = {
-			Mode(TEXT("excited"), 1.08f),
-			Mode(TEXT("frightened"), 1.05f),
-			Mode(TEXT("sleepy"), 0.9f),
-			Mode(TEXT("happy"), 1.0f),
-			Mode(TEXT("nervous"), 1.0f),
-		};
+			// Maya1 voices Fud from a description; each mood is a delivery clause on top of it.
+			V.VoiceDescription = SMGameData::FudVoiceDescription();
+			auto Mode = [](const TCHAR* Name, const TCHAR* Instruction)
+			{
+				FTryllDeliveryMode M;
+				M.Name = Name;
+				M.Instruction = Instruction;
+				return M;
+			};
+			V.DeliveryModes = {
+				Mode(TEXT("excited"), TEXT("excited")),
+				Mode(TEXT("frightened"), TEXT("scared")),
+				Mode(TEXT("sleepy"), TEXT("sleepy, drowsy and slow")),
+				Mode(TEXT("happy"), TEXT("happy")),
+				Mode(TEXT("nervous"), TEXT("nervous")),
+			};
+		}
+		else
+		{
+			// Pocket TTS clones Fud from a reference clip; each mood is its own clip of the same voice.
+			auto Clip = [](const TCHAR* Mood) { FTryllStoragePath P; P.Path = FString::Printf(TEXT("Simpleminded/voices/fud/%s.wav"), Mood); return P; };
+			V.ReferenceVoice = Clip(TEXT("neutral"));
+			// Pocket TTS or Qwen3-TTS Base: both clone Fud from a reference clip; each mood is its own clip of the same voice.
+			const bool bSpeedControl = Model.StartsWith(TEXT("Pocket"));
+			auto Mode = [&Clip, bSpeedControl](const TCHAR* Name, float SpeedScale)
+			{
+				FTryllDeliveryMode M;
+				M.Name = Name;
+				M.ReferenceVoice = Clip(Name);
+				M.SpeedScale = bSpeedControl ? SpeedScale : 1.f; // Qwen3-TTS has no speed control
+				return M;
+			};
+			V.DeliveryModes = {
+				Mode(TEXT("excited"), 1.08f),
+				Mode(TEXT("frightened"), 1.05f),
+				Mode(TEXT("sleepy"), 0.9f),
+				Mode(TEXT("happy"), 1.0f),
+				Mode(TEXT("nervous"), 1.0f),
+			};
+		}
 	}
 	Agent->VoiceProfile = Voice;
 	Agent->WorkflowAsset = Workflow;
@@ -466,9 +497,48 @@ void AFudCharacter::ConfigureAgentForStage(ESMStage Stage, const FString& Memory
 	Agent->CreateAgent();
 }
 
+void AFudCharacter::InstallPauseLimiter()
+{
+	const TSharedPtr<FTryllAgent>& Native = Agent ? Agent->GetAgent() : nullptr;
+	if (!Native.IsValid() || FParse::Param(FCommandLine::Get(), TEXT("smrawtts"))) return;
+	TWeakObjectPtr<AFudCharacter> Weak(this);
+	Native->SetOnTtsAudioFormat([Weak](const FString& NodeName, uint32 SampleRate, uint16 Channels, uint16 Bits)
+	{
+		if (AFudCharacter* Self = Weak.Get())
+		{
+			Self->PauseFrame.Reset();
+			Self->PauseRunFrames = 0;
+			Self->PauseRate = (int32)SampleRate;
+			if (Self->Speaker) Self->Speaker->HandleFormat(NodeName, SampleRate, Channels, Bits);
+		}
+	});
+	Native->SetOnTtsAudio([Weak](const FString& NodeName, TArrayView<const int16> Pcm)
+	{
+		AFudCharacter* Self = Weak.Get();
+		if (!Self || !Self->Speaker) return;
+		// 10 ms frames; a frame whose peak stays under the noise floor counts as pause.
+		const int32 FrameLen = FMath::Max(1, Self->PauseRate / 100);
+		const int32 MaxPauseFrames = 26;  // 260 ms: a natural breath between sentences
+		const int16 Floor = 150;
+		Self->PauseOut.Reset();
+		for (const int16 S : Pcm)
+		{
+			Self->PauseFrame.Add(S);
+			if (Self->PauseFrame.Num() < FrameLen) continue;
+			int32 Peak = 0;
+			for (const int16 X : Self->PauseFrame) Peak = FMath::Max(Peak, FMath::Abs((int32)X));
+			Self->PauseRunFrames = Peak < Floor ? Self->PauseRunFrames + 1 : 0;
+			if (Self->PauseRunFrames <= MaxPauseFrames) Self->PauseOut.Append(Self->PauseFrame);
+			Self->PauseFrame.Reset();
+		}
+		if (Self->PauseOut.Num() > 0) Self->Speaker->HandleAudio(NodeName, Self->PauseOut);
+	});
+}
+
 void AFudCharacter::HandleAgentReady()
 {
 	bAgentReady = true;
+	InstallPauseLimiter();
 	UE_LOG(LogSimpleminded, Log, TEXT("Fud agent ready for stage %d"), (int32)ConfiguredStage);
 	OnStatus.Broadcast(FString());
 	if (ASMFactoryGameMode* GM = GetWorld()->GetAuthGameMode<ASMFactoryGameMode>())
@@ -543,6 +613,7 @@ void AFudCharacter::HearGhost(const FString& Text)
 	bTurnInFlight = true;
 	SinceTurnComplete = 0.f;
 	OnStatus.Broadcast(TEXT("Fud is thinking..."));
+	SpeechRequestedAt = FPlatformTime::Seconds(); FirstAudioAt = 0.0;
 	Agent->SendMessage(Text);
 }
 
@@ -560,6 +631,15 @@ void AFudCharacter::SendEvent(const FString& Text)
 	SinceTurnComplete = 0.f;
 	LastIntent.Reset();
 	LastAction.Reset();
+	SpeechRequestedAt = FPlatformTime::Seconds(); FirstAudioAt = 0.0;
+	// "<what happened> [SAY] <line>": the game already knows what Fud should say (steering in the dark).
+	FString Happened, Line;
+	if (Text.Split(TEXT(" [SAY] "), &Happened, &Line))
+	{
+		UE_LOG(LogSimpleminded, Log, TEXT("[EVENT] id=(given line)"));
+		Agent->SendMessage(FString::Printf(TEXT("[EVENT] %s\nSay exactly this and nothing else: %s"), *Happened, *Line));
+		return;
+	}
 	const FString EventId = SMFudScript::EventIdFor(Text);
 	UE_LOG(LogSimpleminded, Log, TEXT("[EVENT] id=%s"), EventId.IsEmpty() ? TEXT("(free)") : *EventId);
 	Agent->SendMessage(SMFudScript::EventInstruction(Text, SMFudScript::EventLines(EventId)));
@@ -667,6 +747,9 @@ void AFudCharacter::HandleIntent(const FTryllIntentClassification& C)
 	if (!I) return;
 	ASMFactoryGameMode* GM = GetWorld()->GetAuthGameMode<ASMFactoryGameMode>();
 	if (GM && !GM->OnFudIntent(*I)) return; // e.g. still too scared in the control room
+	// "Don't worry, it won't": once talked round he goes and does what he just refused.
+	if (I->Action.IsEmpty() && GM)
+		if (const FFudIntent* Retry = GM->TakeRetryIntent()) I = Retry;
 	if (I->Action.IsEmpty()) return;
 	FFudAction A;
 	A.Name = I->Action;
@@ -680,10 +763,11 @@ void AFudCharacter::HandleIntent(const FTryllIntentClassification& C)
 		if (Arg.IsEmpty() || (bCode && Arg.Len() != 4)) return;
 		A.Args.Add(bCode ? TEXT("code") : TEXT("color"), Arg);
 	}
-	else if (A.Name == TEXT("walk_to")) A.Args.Add(TEXT("place"), LastGhostText);
+	else if (A.Name == TEXT("walk_to") || A.Name == TEXT("hide")) A.Args.Add(TEXT("place"), LastGhostText);
+	A.Args.Add(TEXT("said"), LastGhostText);
 	UE_LOG(LogSimpleminded, Log, TEXT("Fud decided: %s (intent %s)"), *A.Name, *I->Id);
 	LastAction = A.Name;
-	for (const auto& KV : A.Args) if (KV.Key != TEXT("place")) LastAction += FString::Printf(TEXT(" %s=%s"), *KV.Key, *KV.Value);
+	for (const auto& KV : A.Args) if (KV.Key != TEXT("place") && KV.Key != TEXT("said")) LastAction += FString::Printf(TEXT(" %s=%s"), *KV.Key, *KV.Value);
 	PendingActions.Add(A);
 }
 
@@ -718,7 +802,27 @@ void AFudCharacter::HandlePcm(const TArray<float>& Samples, int32 SampleRate)
 	for (float S : Samples) Sum += S * S;
 	const float Rms = Samples.Num() ? FMath::Sqrt(Sum / Samples.Num()) : 0.f;
 	if (SampleRate > 0) AudioSecondsReceived += (float)Samples.Num() / SampleRate;
+	if (FirstAudioAt == 0.0) FirstAudioAt = FPlatformTime::Seconds();
+	static const bool bDump = FParse::Param(FCommandLine::Get(), TEXT("smwav"));
+	if (bDump) { SpeechDump.Append(Samples); SpeechDumpRate = SampleRate; }
 	Envelope = FMath::Max(Envelope * 0.6f, FMath::Clamp(Rms * 6.f, 0.f, 1.f));
+}
+
+void AFudCharacter::DumpSpeech(const FString& Name)
+{
+	if (SpeechDump.Num() == 0) return;
+	const FString Dir = FPaths::ProjectSavedDir() / TEXT("TtsDump");
+	IFileManager::Get().MakeDirectory(*Dir, true);
+	TArray<uint8> Bytes;
+	const int32 N = SpeechDump.Num();
+	auto Put32 = [&Bytes](uint32 V) { Bytes.Append((uint8*)&V, 4); };
+	auto Put16 = [&Bytes](uint16 V) { Bytes.Append((uint8*)&V, 2); };
+	Bytes.Append((const uint8*)"RIFF", 4); Put32(36 + N * 2); Bytes.Append((const uint8*)"WAVEfmt ", 8);
+	Put32(16); Put16(1); Put16(1); Put32(SpeechDumpRate); Put32(SpeechDumpRate * 2); Put16(2); Put16(16);
+	Bytes.Append((const uint8*)"data", 4); Put32(N * 2);
+	for (float F : SpeechDump) Put16((uint16)(int16)FMath::Clamp(FMath::RoundToInt(F * 32767.f), -32768, 32767));
+	FFileHelper::SaveArrayToFile(Bytes, *(Dir / Name + TEXT(".wav")));
+	SpeechDump.Reset();
 }
 
 void AFudCharacter::TryRunPendingActions()
@@ -771,12 +875,23 @@ void AFudCharacter::WakeUpAndAnswer(ASMPhone* Phone)
 	if (UFudAnimInstance* A = FudAnim()) A->HeadTilt = 0.f;
 	TArray<FFudStep> S;
 	S.Add(FFudStep::PlayAnim(GetAnim(TEXT("SitYawn")), 2.5f));
-	S.Add(FFudStep::PlayAnim(GetAnim(TEXT("StandUp"))));
-	// The stand-up animation is root locked. Move the capsule off the seat
-	// before re-enabling walking so the sofa cannot push it through the floor.
+	// The stand-up animation is root locked: glide the capsule off the seat while he rises,
+	// so his feet land on the floor in front of the sofa instead of inside it.
+	UAnimSequence* Stand = GetAnim(TEXT("StandUp"));
+	S.Add(FFudStep::Do([this, Stand]()
+	{
+		const float Len = Stand ? Stand->GetPlayLength() : 2.f;
+		SlideFrom = GetActorLocation();
+		SlideTo = SlideFrom + GetActorForwardVector() * 78.f;
+		SlideTime = 0.f;
+		SlideDelay = Len * 0.12f;
+		SlideDuration = FMath::Max(0.3f, Len * 0.55f);
+	}));
+	S.Add(FFudStep::PlayAnim(Stand));
 	S.Add(FFudStep::Do([this]()
 	{
-		SetActorLocation(GetActorLocation() + GetActorForwardVector() * 78.f, false, nullptr, ETeleportType::TeleportPhysics);
+		if (SlideTime >= 0.f) SetActorLocation(SlideTo, false, nullptr, ETeleportType::TeleportPhysics);
+		SlideTime = -1.f;
 		GetCharacterMovement()->SetMovementMode(MOVE_Walking);
 		State = EFudState::Idle;
 	}));
@@ -816,6 +931,27 @@ void AFudCharacter::HangUp(bool bAnimate)
 		HeldPhone = nullptr;
 	}
 	InterruptSpeech();
+	if (State == EFudState::OnPhone) State = EFudState::Idle;
+	if (UFudAnimInstance* A = FudAnim()) A->Play(GetAnim(TEXT("Idle")), true, 0.3f);
+}
+
+void AFudCharacter::StartRadio()
+{
+	bRadio = true;
+	if (HeldPhone) { HeldPhone->ReturnReceiver(); HeldPhone = nullptr; }
+	State = EFudState::OnPhone;
+	UpdatePhoneAnim();
+}
+
+void AFudCharacter::StopRadio()
+{
+	if (!bRadio) return;
+	bRadio = false;
+	if (State == EFudState::OnPhone) State = EFudState::Idle;
+}
+
+void AFudCharacter::LowerRadio()
+{
 	if (State == EFudState::OnPhone) State = EFudState::Idle;
 	if (UFudAnimInstance* A = FudAnim()) A->Play(GetAnim(TEXT("Idle")), true, 0.3f);
 }
@@ -991,6 +1127,14 @@ void AFudCharacter::Tick(float DeltaSeconds)
 
 	if (!bTurnInFlight) SinceTurnComplete += DeltaSeconds;
 	TryRunPendingActions();
+
+	if (SlideTime >= 0.f)
+	{
+		SlideTime += DeltaSeconds;
+		const float A = FMath::SmoothStep(0.f, 1.f, (SlideTime - SlideDelay) / SlideDuration);
+		SetActorLocation(FMath::Lerp(SlideFrom, SlideTo, A), false, nullptr, ETeleportType::TeleportPhysics);
+		if (A >= 1.f) SlideTime = -1.f;
+	}
 
 	// Step runner.
 	if (bStepActive && Steps.Num() > 0)

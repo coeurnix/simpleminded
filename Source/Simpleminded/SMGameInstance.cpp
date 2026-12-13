@@ -18,21 +18,34 @@ const TCHAR* USMGameInstance::VadModel = TEXT("Silero VAD");
 
 static const TCHAR* GSlot = TEXT("Simpleminded");
 
+FString USMGameInstance::VoiceModel()
+{
+	FString Pick;
+	if (FParse::Value(FCommandLine::Get(), TEXT("smtts="), Pick))
+	{
+		if (Pick.StartsWith(TEXT("maya"))) return TEXT("Maya1 3B (i1-Q4_K_M)");
+		if (Pick.StartsWith(TEXT("pocket"))) return TEXT("Pocket TTS (int8)");
+		if (Pick.StartsWith(TEXT("qwen"))) return TEXT("Qwen3-TTS 12Hz 1.7B Base (Q4_K_M)");
+	}
+	return TtsModel;
+}
+
 void USMGameInstance::Init()
 {
 	Super::Init();
-	auto Add = [this](const TCHAR* Name, const TCHAR* Label)
+	auto Add = [this](const TCHAR* Name, const TCHAR* Label, const TCHAR* Tip)
 	{
 		FSMModelState M;
 		M.Name = Name;
 		M.Label = Label;
+		M.Tip = Tip;
 		Models.Add(M);
 	};
-	Add(LlmModel, TEXT("Fud's brain (Qwen 3.5 9B)"));
-	Add(TtsModel, TEXT("Fud's voice (Pocket TTS)"));
-	Add(SttModel, TEXT("Your ears on the line (Parakeet STT)"));
-	Add(TEXT("All-MiniLM-L6-v2 (Q4_K_M)"), TEXT("Understanding requests (MiniLM)"));
-	Add(VadModel, TEXT("Voice detection (Silero VAD)"));
+	Add(LlmModel, TEXT("LLM"), TEXT("Large language model: Fud's brain. Qwen 3.5 9B (abliterated, Q4_K_M) decides what Fud says, running on your GPU."));
+	Add(*VoiceModel(), TEXT("TTS"), TEXT("Text to speech: Fud's voice. Pocket TTS speaks each line as it is written."));
+	Add(SttModel, TEXT("STT"), TEXT("Speech to text: your ears on the line. Parakeet TDT turns your microphone into words for Fud."));
+	Add(TEXT("All-MiniLM-L6-v2 (Q4_K_M)"), TEXT("SLM"), TEXT("Small language model: all-MiniLM-L6-v2 embeddings match what you ask to the things Fud knows how to do."));
+	Add(VadModel, TEXT("VAD"), TEXT("Voice activity detection: Silero VAD hears when you start and stop talking."));
 
 	WriteHotwords();
 	GetSave();

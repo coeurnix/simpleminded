@@ -47,6 +47,7 @@ struct FSMModelState
 {
 	FString Name;
 	FString Label;
+	FString Tip;
 	bool bReady = false;
 	bool bDownloading = false;
 	float Percent = 0.f;
@@ -84,11 +85,15 @@ public:
 
 	static const TCHAR* LlmModel;
 	static const TCHAR* TtsModel;
+	/** The TTS model in use: TtsModel, or a development override (-smtts=pocket|maya). */
+	static FString VoiceModel();
 	static const TCHAR* SttModel;
 	static const TCHAR* VadModel;
 
 	/** "Continue" from the main menu requested. */
 	bool bResumeRun = false;
+	/** Set by the menu: the factory opens with the intro cinematic playing over it. */
+	bool bPlayIntro = false;
 
 	void ApplyVolume();
 

@@ -63,11 +63,13 @@ kb.mkdir(parents=True, exist_ok=True)
 schema = "fud_intents.schema.json"
 write(kb / schema, dict(version=1, embedding_model="All-MiniLM-L6-v2 (Q4_K_M)",
                         fields=[dict(name="intent", type="string", default="")]))
-for key in ("s1", "s2", "s3", "s4"):
+# SMGameData::ScriptKey: rooms 1-4, plus Grubb's rounds (s3b) and the blackout (s3c) in the Kettle Room.
+for key in ("s1", "s2", "s3", "s3b", "s3c", "s4"):
     records = []
-    for intent in book["common"] + book[key]:
-        if not intent.get("lines"):
-            continue
+    # A stage intent named like a common one ("s3c.surroundings") replaces it in that stage.
+    own = {i["id"].split(".", 1)[1] for i in book[key]}
+    common = [i for i in book["common"] if i["id"].split(".", 1)[1] not in own]
+    for intent in common + book[key]:
         for i, text in enumerate(intent["examples"]):
             records.append(dict(id=intent["id"]+"#"+str(i), text=text, metadata={"intent": intent["id"]}))
     dest = kb / f"{key}.kb.json"

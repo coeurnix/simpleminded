@@ -102,6 +102,12 @@ public:
 	void WakeUpAndAnswer(ASMPhone* Phone);
 	void AnswerPhone(ASMPhone* Phone);
 	void HangUp(bool bAnimate = true);
+	/** Grubb's walkie-talkie: Fud hears the ghost wherever he stands (no phone needed). */
+	void StartRadio();
+	void StopRadio();
+	bool HasRadio() const { return bRadio; }
+	/** Lower the walkie-talkie for a moment to do something (it stays on). */
+	void LowerRadio();
 	/** Run a sequence of steps (cancels idle behaviour). OnDone runs at the end. */
 	void RunSteps(TArray<FFudStep>&& InSteps, TFunction<void()> OnDone = nullptr);
 	bool IsRunningSteps() const { return Steps.Num() > 0 || bStepActive; }
@@ -145,10 +151,14 @@ protected:
 	UPROPERTY(Transient) TObjectPtr<ASMPhone> HeldPhone;
 
 	EFudState State = EFudState::Idle;
+	bool bRadio = false;
 	TArray<FFudStep> Steps;
 	TFunction<void()> StepsDone;
 	bool bStepActive = false;
 	float StepTimer = 0.f;
+	// Off-the-couch glide while the (root-locked) stand-up animation plays.
+	float SlideTime = -1.f, SlideDelay = 0.f, SlideDuration = 1.f;
+	FVector SlideFrom = FVector::ZeroVector, SlideTo = FVector::ZeroVector;
 	FRotator FaceFrom, FaceTo;
 	bool bMoving = false;
 	float FootstepTimer = 0.f;
@@ -172,6 +182,25 @@ protected:
 	float SinceSpeechStopped = 0.f;
 	float FallbackSeconds = 0.f;      // reading pace when there is no voice at all
 	float CharsPerSecond = 14.f;      // running estimate of Fud's speaking rate
+public:
+	/** -smwav: every line Fud speaks is kept and written to Saved/TtsDump for listening tests. */
+	void DumpSpeech(const FString& Name);
+	double SpeechRequestedAt = 0.0;
+	double FirstAudioAt = 0.0;
+	float GetSinceSpeechStopped() const { return SinceSpeechStopped; }
+private:
+	/**
+	 * Pocket TTS (as the server runs it) leaves a second or more of near-silence after some sentences.
+	 * The voice stream passes through here on its way to the speaker, and any pause is held to MaxPauseMs.
+	 */
+	void InstallPauseLimiter();
+	TArray<int16> PauseFrame;
+	TArray<int16> PauseOut;
+	int32 PauseRunFrames = 0;
+	int32 PauseRate = 24000;
+
+	TArray<float> SpeechDump;
+	int32 SpeechDumpRate = 24000;
 	FString PendingSituation;
 	FString PendingMemory;
 	ESMStage ConfiguredStage = ESMStage::BreakRoom;

@@ -116,6 +116,7 @@ class SIMPLEMINDED_API ASMFlicker : public AActor
 public:
 	ASMFlicker();
 
+	UPROPERTY(EditAnywhere, Category = "Flicker") bool bFlickerEnabled = false;
 	UPROPERTY(EditAnywhere, Category = "Flicker") TObjectPtr<AActor> TargetLight;
 	UPROPERTY(EditAnywhere, Category = "Flicker") FVector2D QuietSeconds = FVector2D(4.f, 14.f);
 

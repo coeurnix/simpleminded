@@ -8,10 +8,10 @@
 
 class UTryllVoiceInputComponent;
 class ASMSecurityCamera;
-class USMMovie;
+class USMCinematic;
 class SSMHud;
 class SSMPauseMenu;
-class SSMMovieOverlay;
+class SSMCinematicOverlay;
 struct FTryllTranscriptUpdate;
 struct FTryllError;
 
@@ -41,7 +41,6 @@ public:
 	float GetMicLevel() const { return MicLevel; }
 	FString GetLiveTranscript() const { return LiveTranscript; }
 	FString GetMicProblem() const;
-	float GetCameraSwitchFlash() const { return SwitchFlash; }
 
 	virtual void Tick(float DeltaSeconds) override;
 
@@ -54,6 +53,7 @@ protected:
 	UFUNCTION() void HandleVoiceError(const FTryllError& Error);
 	void HandleGameOver(bool bWon);
 	void ShowEnding(bool bWon);
+	void PlayIntro();
 	void BeginAscent();
 	UPROPERTY(Transient) TObjectPtr<AActor> AscentCamera;
 	FVector AscentOrigin = FVector::ZeroVector;
@@ -75,8 +75,8 @@ protected:
 
 	TSharedPtr<SSMHud> Hud;
 	TSharedPtr<SSMPauseMenu> Pause;
-	TSharedPtr<SSMMovieOverlay> MovieOverlay;
-	UPROPERTY(Transient) TObjectPtr<USMMovie> Movie;
+	TSharedPtr<SSMCinematicOverlay> MovieOverlay;
+	UPROPERTY(Transient) TObjectPtr<USMCinematic> Movie;
 	UPROPERTY(Transient) TObjectPtr<ASMSecurityCamera> CurrentCamera;
 
 	bool bTalking = false;
@@ -84,7 +84,6 @@ protected:
 	FString LiveTranscript;
 	FString LastVoiceError;
 	float Pan = 0.f, Tilt = 0.f, FOV = 88.f;
-	float SwitchFlash = 0.f;
 	FVector2D LastMouse = FVector2D::ZeroVector;
 	bool bDragging = false;
 };
@@ -101,7 +100,6 @@ public:
 	bool HasBooth() const { return bHasBooth; }
 	void StartNewGame();
 	void ContinueGame();
-	void PlayIntroThen(TFunction<void()> Then);
 	void OpenFactory();
 
 protected:
@@ -114,8 +112,6 @@ protected:
 	bool bHasBooth = false;
 	UPROPERTY(Transient) TObjectPtr<class UAudioComponent> MenuMusic;
 	TSharedPtr<class SSMMainMenu> Menu;
-	TSharedPtr<SSMMovieOverlay> MovieOverlay;
-	UPROPERTY(Transient) TObjectPtr<USMMovie> Movie;
 };
 
 /** Game mode for the main menu map. */

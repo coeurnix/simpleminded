@@ -242,6 +242,8 @@ ASMFlicker::ASMFlicker()
 void ASMFlicker::BeginPlay()
 {
 	Super::BeginPlay();
+	// Flicker is off unless asked for: playtesters read flashing lights as a rendering error.
+	if (!bFlickerEnabled) { SetActorTickEnabled(false); return; }
 	if (TargetLight) Light = TargetLight->FindComponentByClass<ULightComponent>();
 	if (Light) BaseIntensity = Light->Intensity;
 	Quiet = FMath::FRandRange(QuietSeconds.X, QuietSeconds.Y);

@@ -26,6 +26,15 @@
 #include "FudAnimInstance.h"
 #include "Misc/Paths.h"
 #include "Components/LightComponent.h"
+#include "Components/SpotLightComponent.h"
+#include "Components/PointLightComponent.h"
+#include "Engine/SpotLight.h"
+#include "NavigationSystem.h"
+#include "Animation/SkeletalMeshActor.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Engine/SkeletalMesh.h"
+#include "Camera/CameraComponent.h"
+#include "Materials/MaterialInstanceDynamic.h"
 
 namespace
 {
@@ -33,6 +42,10 @@ namespace
 	const FLinearColor ColFud(1.f, 0.86f, 0.45f);
 	const FLinearColor ColDemon(1.f, 0.32f, 0.22f);
 	const FLinearColor ColSystem(0.7f, 0.7f, 0.7f);
+	const FLinearColor ColGrubb(0.85f, 0.6f, 1.f);
+
+	/** Layout coordinates (Blender meters, as in Tools/ue/build_level.py) to Unreal centimeters. */
+	FVector BV(float X, float Y, float Z = 0.f) { return FVector(X * 100.f, -Y * 100.f, Z * 100.f); }
 
 	FString OnlyDigits(const FString& In)
 	{
@@ -186,14 +199,15 @@ void ASMFactoryGameMode::BeginPlay()
 			// Earlier stages are done by definition.
 			bKitchenUnlocked = Save->bKitchenUnlocked || Save->Stage > (uint8)ESMStage::Packing;
 			bShutterOpen = Save->bShutterOpen || Save->Stage > (uint8)ESMStage::Kettle;
-			EnterStage((ESMStage)FMath::Clamp<int32>(Save->Stage, 0, 3), true);
+			bHasRadio = Save->Stage >= (uint8)ESMStage::Blackout;
+			EnterStage((ESMStage)FMath::Clamp<int32>(Save->Stage, 0, (int32)ESMStage::Count - 1), true);
 		}
 		else
 		{
 			if (GI) GI->ClearRun();
 			EnterStage(ESMStage::BreakRoom, false);
 		}
-		if (!FParse::Param(FCommandLine::Get(), TEXT("smbench"))) StartMusic(TimeRemaining <= 300.f);
+		if (!FParse::Param(FCommandLine::Get(), TEXT("smbench")) && !bIntroPlaying) StartMusic(TimeRemaining <= 300.f);
 		if (USMGameInstance* GI2 = USMGameInstance::Get(this)) GI2->bResumeRun = false;
 	}));
 
@@ -208,11 +222,17 @@ void ASMFactoryGameMode::BeginPlay()
 			SMFudScript::ExtractColor(TEXT("Not red, yellow.")) == TEXT("yellow") &&
 			SMFudScript::ExtractColor(TEXT("Don't pull the red lever!")).IsEmpty() &&
 			SMFudScript::ExtractColor(TEXT("Blue or yellow?")).IsEmpty() &&
+			SMFudScript::ExtractColor(TEXT("Pull the lever labeled shutter")) == TEXT("blue") &&
+			SMFudScript::ExtractColor(TEXT("not the steam vent one, the shutter lever")) == TEXT("blue") &&
 			SMFudScript::ExtractCode(TEXT("Use 4 7 1 9 to get through.")) == TEXT("4719") &&
 			SMFudScript::ExtractCode(TEXT("Room 2, try four seven one nine for me")) == TEXT("4719") &&
 			SMFudScript::ExtractCode(TEXT("Punch 04719")).IsEmpty();
 		UE_LOG(LogSimpleminded, Log, TEXT("[BENCH] readback checks %s"), bReadbackOK ? TEXT("passed") : TEXT("FAILED"));
 		GetWorldTimerManager().SetTimer(TestTimer, FTimerDelegate::CreateWeakLambda(this, [this]() { BenchTick(); }), 0.2f, true, 4.f);
+	}
+	else if (FParse::Param(FCommandLine::Get(), TEXT("smphases")))
+	{
+		GetWorldTimerManager().SetTimer(TestTimer, FTimerDelegate::CreateWeakLambda(this, [this]() { PhaseTestTick(); }), 1.f, true, 3.f);
 	}
 	else if (FParse::Param(FCommandLine::Get(), TEXT("smtest")))
 	{
@@ -226,6 +246,19 @@ void ASMFactoryGameMode::BeginPlay()
 		FTimerHandle H;
 		GetWorldTimerManager().SetTimer(H, FTimerDelegate::CreateWeakLambda(this, [this]() { StartTour(true); }), 5.f, false);
 	}
+}
+
+void ASMFactoryGameMode::SetIntroPlaying(bool bPlaying)
+{
+	if (bIntroPlaying == bPlaying) return;
+	bIntroPlaying = bPlaying;
+	if (bPlaying)
+	{
+		if (AmbientAudio) AmbientAudio->Stop();
+		return;
+	}
+	if (AmbientAudio) AmbientAudio->Play();
+	if (!Music && !FParse::Param(FCommandLine::Get(), TEXT("smbench"))) StartMusic(TimeRemaining <= 300.f);
 }
 
 void ASMFactoryGameMode::EndPlay(const EEndPlayReason::Type Reason)
@@ -280,6 +313,11 @@ FString ASMFactoryGameMode::GetObjectiveText() const
 	case ESMStage::BreakRoom: return TEXT("Wake Fud. Get him to the Packing Floor.");
 	case ESMStage::Packing: return bKitchenUnlocked ? TEXT("Door unlocked. Send Fud into the Kitchen.") : TEXT("Find the door code. Get Fud to enter it.");
 	case ESMStage::Kettle: return bShutterOpen ? TEXT("Shutter open. Send Fud to the Control Room.") : TEXT("Find the lever that opens the shutter.");
+	case ESMStage::Patrol:
+		if (PatrolPhase == EPatrol::Inside) return TEXT("Grubb is in the room. Not a sound.");
+		if (PatrolPhase == EPatrol::Gone) return TEXT("Grubb has gone.");
+		return bFudHidden ? TEXT("Fud is hidden. Keep quiet until Grubb is gone: no calls!") : TEXT("Grubb is coming. Hide Fud, then keep quiet.");
+	case ESMStage::Blackout: return TEXT("Lights out. Guide Fud to the shutter by walkie-talkie.");
 	case ESMStage::Control:
 	{
 		FString S = TEXT("Restore: ");
@@ -310,12 +348,23 @@ void ASMFactoryGameMode::EnterStage(ESMStage NewStage, bool bFromSave)
 	ActiveCamera = 0;
 	SelectCamera(0);
 
-	CallState = ESMCallState::Idle;
-	bFudAwayFromPhone = false;
+	if (!bKeepCallOnStageChange)
+	{
+		CallState = ESMCallState::Idle;
+		bFudAwayFromPhone = false;
+		for (ASMInteractable* I : Interactables) if (ASMPhone* P = Cast<ASMPhone>(I)) P->StopRinging();
+	}
 	bHintPlayedThisStage = false;
 	bPendingHint = true;
 	HintDelay = bFromSave || Stage == ESMStage::BreakRoom ? 2.0f : 1.0f;
-	for (ASMInteractable* I : Interactables) if (ASMPhone* P = Cast<ASMPhone>(I)) P->StopRinging();
+	if (Stage == ESMStage::Patrol)
+	{
+		PatrolPhase = EPatrol::Waiting;
+		PatrolClock = 0.f;
+		bFudHidden = false;
+		bFootstepsTold = false;
+	}
+	if (Stage == ESMStage::Blackout) bHasRadio = true;
 
 	ApplyStageStateFromProgress();
 
@@ -323,13 +372,35 @@ void ASMFactoryGameMode::EnterStage(ESMStage NewStage, bool bFromSave)
 	{
 		if (bFromSave || Stage == ESMStage::BreakRoom)
 		{
-			const FName Start = Stage == ESMStage::BreakRoom ? FName(TEXT("s1_start")) : FName(*FString::Printf(TEXT("s%d_entry"), (int32)Stage + 1));
+			const FName Start = Stage == ESMStage::BreakRoom ? FName(TEXT("s1_start")) : FName(*FString::Printf(TEXT("s%d_entry"), SMGameData::RoomNumber(Stage)));
 			if (ASMWaypoint* W = FindWaypoint(Start)) Fud->PlaceAt(W->GetActorTransform());
 			if (Stage == ESMStage::BreakRoom) Fud->FallAsleep();
-		}
-		if (Stage == ESMStage::Control && HasFudTrust()) bFudPersuaded = true;
-		Fud->ConfigureAgentForStage(Stage, Memory, bFudPersuaded);
 	}
+	if (Stage == ESMStage::Control && HasFudTrust()) bFudPersuaded = true;
+	Fud->ConfigureAgentForStage(Stage, Memory, bFudPersuaded);
+	if (Stage == ESMStage::Blackout)
+	{
+			// Grubb's walkie-talkie: Fud gets up from his hiding place and listens. The line is open for the whole phase.
+			if (Fud->GetHeldPhone()) Fud->HangUp(false);
+			TArray<FFudStep> S;
+			if (bFudHidden) S.Add(FFudStep::PlayAnim(Fud->GetAnim(TEXT("CrouchOut"))));
+			S.Add(FFudStep::Do([this]() { Fud->StartRadio(); }));
+			Fud->RunSteps(MoveTemp(S));
+			bFudHidden = false;
+			CallState = ESMCallState::Connected;
+			bFudAwayFromPhone = false;
+			if (RingAudio) RingAudio->Stop();
+			PendingEventOnPickup = bFromSave
+				? FString(TEXT("You're standing in the pitch-dark candy kitchen holding Mr. Grubb's walkie-talkie. Tell the ghost you can't see a thing."))
+				: FString(TEXT("Mr. Grubb's footsteps went away. Something clattered on the floor right by your feet: Mr. Grubb's walkie-talkie! "
+					"You picked it up. Then CLUNK, every light went out. It's pitch black and you can't see a thing."));
+	}
+	if (Stage == ESMStage::Control && Fud->HasRadio())
+	{
+			Fud->StopRadio();
+			Notice(TEXT("(The walkie-talkie crackled and died. Back to the phones.)"));
+	}
+}
 	SaveProgress();
 	OnStageChanged.Broadcast();
 }
@@ -351,13 +422,18 @@ void ASMFactoryGameMode::ApplyStageStateFromProgress()
 	Set(TEXT("control_lights"), bPowerOn);
 	if (ASMInteractable* Key = Find(TEXT("alarm_key"))) Key->SetActorHiddenInGame(bHasKey);
 	SetPowerLights(bPowerOn);
-}
+	// Grubb pulls the main on his way out: the Kettle Room stays dark until the power comes back.
+	const bool bKettleLit = (int32)Stage < (int32)ESMStage::Blackout || bPowerOn;
+	SetKettleLights(bKettleLit);
+	SetNightVision(!bKettleLit);
+	}
 
 void ASMFactoryGameMode::DebugSetStage(int32 NewStage)
 {
-	NewStage = FMath::Clamp(NewStage, 0, 3);
+	NewStage = FMath::Clamp(NewStage, 0, (int32)ESMStage::Count - 1);
 	bKitchenUnlocked = NewStage > 1;
 	bShutterOpen = NewStage > 2;
+	bHasRadio = NewStage >= (int32)ESMStage::Blackout;
 	if (Fud) Fud->HangUp(false);
 	EnterStage((ESMStage)NewStage, true);
 }
@@ -411,6 +487,7 @@ void ASMFactoryGameMode::Say(const FString& Speaker, const FString& Text, const 
 	S.Speaker = Speaker;
 	S.Text = Text;
 	S.Color = Color;
+	S.RevealSeconds = Voice ? Voice->GetDuration() * 0.94f : 0.f;
 	RememberLine(S);
 	OnSubtitle.Broadcast(S);
 	if (Voice && !VoiceAudio) VoiceAudio = UGameplayStatics::CreateSound2D(this, Voice, 1.f, 1.f, 0.f, nullptr, false, false);
@@ -425,9 +502,52 @@ void ASMFactoryGameMode::Say(const FString& Speaker, const FString& Text, const 
 void ASMFactoryGameMode::PlayHint(bool bForce)
 {
 	const FSMStageInfo& Info = SMGameData::Stage(Stage);
+	if (bForce && bHintPlayedThisStage)
+	{
+		// Heard once already: just show it for a while, out of the way of the conversation.
+		HintCardText = Info.HintText;
+		HintCardAt = FPlatformTime::Seconds();
+		return;
+	}
 	Say(TEXT("THE OVERSEER"), Info.HintText, ColDemon, LoadSound(Info.HintSound));
 	bHintPlayedThisStage = true;
-}
+	}
+	
+	FString ASMFactoryGameMode::GetHintCard(float& OutAge) const
+	{
+		OutAge = (float)(FPlatformTime::Seconds() - HintCardAt);
+		return OutAge < 14.f ? HintCardText : FString();
+	}
+	
+	float ASMFactoryGameMode::GetPatrolCountdown() const
+	{
+		if (Stage != ESMStage::Patrol || PatrolPhase != EPatrol::Waiting || !bHintPlayedThisStage) return -1.f;
+		return FMath::Max(0.f, PatrolArriveAt - PatrolClock);
+	}
+	
+	bool ASMFactoryGameMode::IsRadio() const
+	{
+		return Fud && Fud->HasRadio();
+	}
+	
+	TArray<FString> ASMFactoryGameMode::GetInventory() const
+	{
+		TArray<FString> Out;
+		Out.Add(TEXT("House key"));
+		Out.Add(TEXT("Half-licked lollipop"));
+		if (CandyCount > 0) Out.Add(TEXT("Taffy Twists wrapper"));
+		if (bHasRadio) Out.Add(Stage == ESMStage::Control ? TEXT("Grubb's walkie-talkie (dead)") : TEXT("Grubb's walkie-talkie"));
+		if (bHasKey && !bAlarmArmed) Out.Add(TEXT("Little silver ALARM key"));
+		return Out;
+	}
+	
+	void ASMFactoryGameMode::Notice(const FString& Text)
+	{
+		FSMSubtitle S;
+		S.Text = Text;
+		S.Color = ColSystem;
+		OnSubtitle.Broadcast(S);
+	}
 
 void ASMFactoryGameMode::ReplayHint()
 {
@@ -436,7 +556,8 @@ void ASMFactoryGameMode::ReplayHint()
 
 void ASMFactoryGameMode::PlaceCall()
 {
-	if (bGameOver || !Fud) return;
+	if (bGameOver || bIntroPlaying || !Fud) return;
+	if (Fud->HasRadio()) { CallState = ESMCallState::Connected; return; }
 	if (CallState != ESMCallState::Idle) return;
 	ASMPhone* Phone = StagePhone();
 	if (!Phone) { UE_LOG(LogSimpleminded, Error, TEXT("Stage has no phone")); return; }
@@ -453,7 +574,7 @@ void ASMFactoryGameMode::PlaceCall()
 
 void ASMFactoryGameMode::HangUpCall()
 {
-	if (CallState == ESMCallState::Idle) return;
+	if (CallState == ESMCallState::Idle || (Fud && Fud->HasRadio())) return;
 	if (ASMPhone* P = StagePhone()) P->StopRinging();
 	if (RingAudio) RingAudio->Stop();
 	if (HangupSound) UGameplayStatics::PlaySound2D(this, HangupSound);
@@ -476,8 +597,8 @@ void ASMFactoryGameMode::SayToFud(const FString& Text)
 
 void ASMFactoryGameMode::OnFudAgentReady()
 {
-	// If he is already holding the phone (picked up while his brain loaded), greet now.
-	if (Fud && Fud->IsOnPhone() && CallState == ESMCallState::Connected && !PendingEventOnPickup.IsEmpty())
+	// If he is already holding the phone (picked up while his brain loaded), greet now. (Radio events wait for the Overseer; see Tick.)
+	if (Fud && !Fud->HasRadio() && Fud->IsOnPhone() && CallState == ESMCallState::Connected && !PendingEventOnPickup.IsEmpty())
 	{
 		Fud->SendEvent(PendingEventOnPickup);
 		PendingEventOnPickup.Reset();
@@ -573,6 +694,8 @@ bool ASMFactoryGameMode::OnFudIntent(const FFudIntent& Intent)
 		}
 		return true;
 	}
+	if (Intent.Id == TEXT("s4.persuade") || !Intent.Action.IsEmpty()) bRetryReady = Intent.Id == TEXT("s4.persuade");
+	if (!Intent.Action.IsEmpty() && bFudPersuaded) RefusedIntent.Reset();
 	if (bFudPersuaded) return true;
 	auto Persuade = [this]()
 	{
@@ -583,9 +706,20 @@ bool ASMFactoryGameMode::OnFudIntent(const FFudIntent& Intent)
 	if (Intent.Id == TEXT("s4.persuade")) { Persuade(); return true; }
 	if (Intent.Action.IsEmpty() || Intent.Action == TEXT("walk_to")) return true;
 	// He refuses (his line comes from the intent's refuse_lines). After a couple of asks he gives in for next time.
+	RefusedIntent = Intent.Id;
 	if (++FudRefusals >= 2) Persuade();
 	UE_LOG(LogSimpleminded, Log, TEXT("[FUD] too scared to %s (refusal %d)"), *Intent.Action, FudRefusals);
 	return false;
+}
+
+const FFudIntent* ASMFactoryGameMode::TakeRetryIntent()
+{
+	if (!bRetryReady || RefusedIntent.IsEmpty() || !bFudPersuaded) return nullptr;
+	bRetryReady = false;
+	const FFudIntent* I = SMFudScript::Find(RefusedIntent);
+	RefusedIntent.Reset();
+	if (I) UE_LOG(LogSimpleminded, Log, TEXT("[FUD] talked round: now doing %s"), *I->Action);
+	return I;
 }
 
 void ASMFactoryGameMode::ExecuteFudActions(const TArray<FFudAction>& Actions)
@@ -602,15 +736,14 @@ void ASMFactoryGameMode::ExecuteFudActions(const TArray<FFudAction>& Actions)
 	TArray<FFudStep> Steps;
 	bool bLeaves = false;
 
-	// Put the receiver down on the cradle (the line stays open).
-	Steps.Add(FFudStep::Do([this]()
+	// Put the receiver down on the cradle (the line stays open). With the walkie-talkie he just lowers it.
+	const bool bRadio = Fud->HasRadio();
+	Steps.Add(FFudStep::Do([this, bRadio]()
 	{
 		bFudAwayFromPhone = true;
+		if (bRadio) { Fud->LowerRadio(); return; }
 		Fud->HangUp(false);
-		FSMSubtitle S;
-		S.Text = TEXT("(Fud set the receiver down. You hear footsteps...)");
-		S.Color = ColSystem;
-		OnSubtitle.Broadcast(S);
+		Notice(TEXT("(Fud set the receiver down. You hear footsteps...)"));
 	}));
 
 	for (const FFudAction& A : Actions)
@@ -639,6 +772,14 @@ void ASMFactoryGameMode::ExecuteFudActions(const TArray<FFudAction>& Actions)
 				bWinPending = true;
 				WinCountdown = 14.f;
 			}
+			if (Fud->HasRadio())
+			{
+				// Over the walkie-talkie he tells the ghost right where he stands.
+				bFudAwayFromPhone = false;
+				Fud->StartRadio();
+				if (!All.IsEmpty()) Fud->SendEvent(All);
+				return;
+			}
 			FudReturnToPhone(All);
 		}));
 	}
@@ -664,7 +805,7 @@ void ASMFactoryGameMode::DoAction(const FFudAction& A, TArray<FFudStep>& Steps, 
 			{ TEXT("portrait"), TEXT("s4_portrait") }, { TEXT("picture"), TEXT("s4_portrait") }, { TEXT("screen"), TEXT("s4_screens") },
 			{ TEXT("tv"), TEXT("s4_screens") }, { TEXT("gas"), TEXT("s4_gascan") }, { TEXT("can"), TEXT("s4_gascan") },
 		};
-		const FString Prefix = FString::Printf(TEXT("s%d_"), (int32)Stage + 1);
+		const FString Prefix = FString::Printf(TEXT("s%d_"), SMGameData::RoomNumber(Stage));
 		ASMWaypoint* W = nullptr;
 		for (const auto& S : Spots)
 		{
@@ -874,6 +1015,7 @@ void ASMFactoryGameMode::DoAction(const FFudAction& A, TArray<FFudStep>& Steps, 
 						if (ASMInteractable* S = Find(TEXT("shutter"))) S->SetOn(true);
 						Remember(TEXT("The ghost helped you open the big metal shutter with the blue lever."));
 						Report(TEXT("You pulled the blue lever and the big metal door across the room went RRRRATTLE and rolled all the way up! There's a room behind it with a sign."));
+						bPatrolQueued = true; // Grubb heard that: he starts his rounds once Fud has told the ghost
 						SaveProgress();
 					}
 					else
@@ -892,11 +1034,66 @@ void ASMFactoryGameMode::DoAction(const FFudAction& A, TArray<FFudStep>& Steps, 
 				Steps.Add(FFudStep::Do([this, Report]() { PlayCue(TEXT("STG_Wrong")); Report(TEXT("You tried to lift the big metal door but it's shut tight and way too heavy. There must be a button or something.")); }));
 				return;
 			}
-			AddWalkTo(Steps, Shutter);
+			// Someone is coming the other way: Grubb's rounds start right after (see bPatrolQueued).
+			AddWalkTo(Steps, Shutter, Anim(TEXT("LookAround")), 2.f);
+			Steps.Add(FFudStep::Do([this, Report]()
+			{
+				bPatrolQueued = true;
+				Report(TEXT("You started through the shutter but heard big heavy footsteps and a jingling key ring coming from the other side! Someone's coming! You scurried back."));
+			}));
+		}
+		break;
+
+	// ── Phase 3b: Grubb's rounds ──
+	case ESMStage::Patrol:
+		if (Name == TEXT("hide"))
+		{
+			const FVector Spot = HideSpot(A.Arg(TEXT("place")));
+			const FVector Shutter = BV(33.9f, -3.0f);
+			Steps.Add(FFudStep::MoveTo(Spot));
+			Steps.Add(FFudStep::Face((Spot - Shutter).GetSafeNormal2D().Rotation()));
+			Steps.Add(FFudStep::PlayAnim(Anim(TEXT("CrouchIn"))));
+			Steps.Add(FFudStep::Do([this]()
+			{
+				bFudHidden = true;
+				Notice(TEXT("(Fud is crouched down out of sight. Not a sound now.)"));
+			}));
+			Steps.Add(FFudStep::PlayAnim(Anim(TEXT("Crouch")), 600.f, true));
+			bOutLeavesStage = true; // he stays hidden; Grubb's visit decides what happens next
+		}
+		else if (Name == TEXT("go_through_shutter"))
+		{
+			AddWalkTo(Steps, Find(TEXT("shutter")), Anim(TEXT("Nervous")), 1.5f);
+			Steps.Add(FFudStep::Do([Report]()
+			{
+				Report(TEXT("You tiptoed to the shutter but the big heavy footsteps and the jingling key ring are getting closer! You scurried back."));
+			}));
+		}
+		break;
+
+	// ── Phase 3c: lights out ──
+	case ESMStage::Blackout:
+		if (Name == TEXT("move_steps"))
+		{
+			FString Feel;
+			PlanMoves(A.Arg(TEXT("said")), Steps, Feel);
+			Steps.Add(FFudStep::Do([Report, Feel]() { Report(Feel); }));
+		}
+		else if (Name == TEXT("go_through_shutter"))
+		{
+			ASMInteractable* Shutter = Find(TEXT("shutter"));
+			const bool bAtDoor = Shutter && FVector::Dist2D(Fud->GetActorLocation(), Shutter->GetStandTransform().GetLocation()) < 190.f;
+			if (!bAtDoor)
+			{
+				Steps.Add(FFudStep::PlayAnim(Anim(TEXT("LookAround"))));
+				Steps.Add(FFudStep::Do([Report]() { Report(TEXT("You patted the air with your hands out, but you can't find the big doorway in the dark. You need directions.")); }));
+				return;
+			}
+			Steps.Add(FFudStep::MoveTo(Shutter->GetStandTransform().GetLocation()));
 			if (ASMWaypoint* W = FindWaypoint(TEXT("s4_entry"))) Steps.Add(FFudStep::MoveTo(W->GetActorLocation()));
 			Steps.Add(FFudStep::Do([this]()
 			{
-				Remember(TEXT("Then you walked through the shutter into Mr. Grubb's control room, where you're not supposed to touch anything."));
+				Remember(TEXT("The ghost talked you through the dark kitchen on Mr. Grubb's walkie-talkie, and you walked through the shutter into Mr. Grubb's control room, where you're not supposed to touch anything."));
 				StageCleared();
 			}));
 			bOutLeavesStage = true;
@@ -1002,8 +1199,8 @@ void ASMFactoryGameMode::FinishGame(bool bWon)
 	if (Music) Music->FadeOut(1.f, 0.f);
 	if (AmbientAudio) AmbientAudio->FadeOut(1.f, 0.f);
 	MusicGain = 1.f;
-	// The cuts carry the score for precise synchronization with picture and VO.
-	if (!FPaths::FileExists(FPaths::ProjectContentDir() / TEXT("Movies") / (bWon ? TEXT("Ending_Win.mp4") : TEXT("Ending_Lose.mp4"))))
+	// A cinematic with its own mixed soundtrack carries the score; otherwise play the cue here.
+	if (!FPackageName::DoesPackageExist(bWon ? TEXT("/Game/Audio/Cinematics/Ending_Win_Mix") : TEXT("/Game/Audio/Cinematics/Ending_Lose_Mix")))
 		PlayCue(bWon ? TEXT("MUS_Win") : TEXT("MUS_Lose"));
 	if (Fud) Fud->InterruptSpeech();
 	if (VoiceAudio) VoiceAudio->Stop();
@@ -1037,7 +1234,7 @@ void ASMFactoryGameMode::Tick(float DeltaSeconds)
 		FScreenshotRequest::RequestScreenshot(true);
 	}
 #endif
-	if (bGameOver) return;
+	if (bGameOver || bIntroPlaying) return;
 
 	if (Music)
 	{
@@ -1079,6 +1276,45 @@ void ASMFactoryGameMode::Tick(float DeltaSeconds)
 			PlayHint(false);
 		}
 	}
+	const bool bOverseerSpeaking = bPendingHint || (VoiceAudio && VoiceAudio->IsPlaying());
+
+	// Over the walkie-talkie a pending event is told once the Overseer has finished.
+	if (Fud && Fud->HasRadio() && !PendingEventOnPickup.IsEmpty() && Fud->IsOnPhone() && Fud->IsAgentReady()
+		&& !bOverseerSpeaking && !Fud->IsBusyTalking() && !Fud->IsRunningSteps())
+	{
+		Fud->SendEvent(PendingEventOnPickup);
+		PendingEventOnPickup.Reset();
+	}
+
+	// The shutter is open: Grubb heard it. His rounds begin once Fud has finished telling the ghost.
+	if (bPatrolQueued && Stage == ESMStage::Kettle && Fud)
+	{
+		const bool bSettled = !Fud->IsRunningSteps() && !Fud->IsBusyTalking() && !Fud->IsCommittingAction();
+		PatrolQueueDelay = bSettled ? PatrolQueueDelay + DeltaSeconds : 0.f;
+		if (PatrolQueueDelay > 1.5f)
+		{
+			bPatrolQueued = false;
+			PatrolQueueDelay = 0.f;
+			bKeepCallOnStageChange = true;
+			EnterStage(ESMStage::Patrol, false);
+			bKeepCallOnStageChange = false;
+		}
+	}
+	// Fud hears the footsteps too, once the Overseer has said his piece.
+	if (Stage == ESMStage::Patrol && !bFootstepsTold && bHintPlayedThisStage && !bOverseerSpeaking && Fud && Fud->IsOnPhone()
+		&& CallState == ESMCallState::Connected && Fud->IsAgentReady() && !Fud->IsBusyTalking() && PatrolPhase == EPatrol::Waiting)
+	{
+		bFootstepsTold = true;
+		Fud->SendEvent(TEXT("You heard heavy footsteps and jingling keys behind the open shutter. Somebody's coming! Tell the ghost."));
+	}
+	TickPatrol(DeltaSeconds);
+
+	VisibilityClock += DeltaSeconds;
+	if (VisibilityClock >= 0.25f)
+	{
+		VisibilityClock = 0.f;
+		UpdateFudVisibility();
+	}
 
 	if (bWinPending)
 	{
@@ -1098,6 +1334,12 @@ void ASMFactoryGameMode::Tick(float DeltaSeconds)
 		RingTime += DeltaSeconds;
 		const bool bAsleep = Fud->GetFudState() == EFudState::Asleep;
 		const float AnswerAfter = bAsleep ? 8.5f : 2.5f;
+		if (RingTime >= AnswerAfter && bFudHidden)
+		{
+			// He comes out of hiding to answer.
+			bFudHidden = false;
+			Fud->RunSteps({ FFudStep::PlayAnim(Fud->GetAnim(TEXT("CrouchOut"))) });
+		}
 		if (RingTime >= AnswerAfter && (bAsleep || Fud->IsIdleForPhone()))
 		{
 			UE_LOG(LogSimpleminded, Log, TEXT("[CALL] Fud answers (asleep=%d)"), bAsleep ? 1 : 0);
@@ -1133,6 +1375,469 @@ void ASMFactoryGameMode::CycleCamera(int32 Delta)
 	SelectCamera(ActiveCamera + Delta);
 }
 
+// ── Grubb's rounds ────────────────────────────────────────────────────────────
+
+FVector ASMFactoryGameMode::HideSpot(const FString& Place) const
+{
+	// Behind the kettle or the taffy machine, on the side away from the shutter.
+	const FString P = Place.ToLower();
+	const FVector Kettle = BV(24.6f, 1.1f), Taffy = BV(22.9f, -2.3f);
+	FVector Spot;
+	if (P.Contains(TEXT("taffy")) || P.Contains(TEXT("yellow")) || P.Contains(TEXT("machine"))) Spot = Taffy;
+	else if (P.Contains(TEXT("kettle")) || P.Contains(TEXT("pot")) || P.Contains(TEXT("chocolate"))) Spot = Kettle;
+	else Spot = Fud && FVector::Dist2D(Fud->GetActorLocation(), Taffy) < FVector::Dist2D(Fud->GetActorLocation(), Kettle) ? Taffy : Kettle;
+	FNavLocation OnNav;
+	if (UNavigationSystemV1* Nav = FNavigationSystem::GetCurrent<UNavigationSystemV1>(GetWorld()))
+		if (Nav->ProjectPointToNavigation(Spot, OnNav, FVector(150.f, 150.f, 300.f))) return OnNav.Location;
+	return Spot;
+}
+
+void ASMFactoryGameMode::PoseGrubb(const FVector& Location, float Yaw, UAnimSequence* Anim, float Rate)
+{
+	if (!Grubb)
+	{
+		FActorSpawnParameters Params;
+		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		Grubb = GetWorld()->SpawnActor<ASkeletalMeshActor>(Location, FRotator::ZeroRotator, Params);
+		if (!Grubb) return;
+		USkeletalMeshComponent* C = Grubb->GetSkeletalMeshComponent();
+		C->SetMobility(EComponentMobility::Movable);
+		C->SetSkeletalMesh(LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Characters/Fud/Male_Adult_04.Male_Adult_04")));
+		C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		C->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
+		// A big dark shape behind a flashlight: the cameras never get a good look at Mr. Grubb.
+		if (UMaterialInterface* Dark = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Materials/M_Silhouette.M_Silhouette")))
+			for (int32 i = 0; i < C->GetNumMaterials(); ++i) C->SetMaterial(i, Dark);
+		Grubb->SetActorScale3D(FVector(1.14f));
+		GrubbLamp = GetWorld()->SpawnActor<ASpotLight>(Location, FRotator::ZeroRotator, Params);
+		if (GrubbLamp)
+		{
+			USpotLightComponent* L = GrubbLamp->SpotLightComponent;
+			L->SetMobility(EComponentMobility::Movable);
+			L->SetIntensityUnits(ELightUnits::Candelas);
+			L->SetIntensity(1400.f);
+			L->SetLightColor(FLinearColor(1.f, 0.93f, 0.78f));
+			L->SetInnerConeAngle(9.f);
+			L->SetOuterConeAngle(17.f);
+			L->SetAttenuationRadius(1800.f);
+			L->SetCastShadows(true);
+		}
+	}
+	Grubb->SetActorHiddenInGame(false);
+	Grubb->SetActorLocationAndRotation(Location, FRotator(0.f, Yaw - 90.f, 0.f)); // the mesh faces +Y
+	USkeletalMeshComponent* C = Grubb->GetSkeletalMeshComponent();
+	if (Anim && GrubbAnim != Anim)
+	{
+		GrubbAnim = Anim;
+		C->PlayAnimation(Anim, true);
+	}
+	C->SetPlayRate(Rate);
+	if (GrubbLamp)
+	{
+		GrubbLamp->SetActorHiddenInGame(false);
+		GrubbLamp->SpotLightComponent->SetVisibility(true);
+	}
+}
+
+void ASMFactoryGameMode::BeginGrubbVisit()
+{
+	PatrolPhase = EPatrol::Inside;
+	GrubbClock = 0.f;
+	if (ASMPhone* P = StagePhone()) P->StopRinging();
+	Notice(TEXT("(Heavy footsteps. A flashlight sweeps through the shutter...)"));
+	UE_LOG(LogSimpleminded, Log, TEXT("[PATROL] Grubb comes in (hidden=%d call=%d talking=%d)"), bFudHidden, (int32)CallState, Fud && Fud->IsBusyTalking());
+}
+
+void ASMFactoryGameMode::EndGrubbVisit(bool bCaught)
+{
+	if (Grubb) Grubb->SetActorHiddenInGame(true);
+	if (GrubbLamp) GrubbLamp->SpotLightComponent->SetVisibility(false);
+	GrubbAnim = nullptr;
+	UE_LOG(LogSimpleminded, Log, TEXT("[PATROL] Grubb leaves (caught=%d)"), bCaught);
+	if (!bCaught)
+	{
+		PatrolPhase = EPatrol::Gone;
+		Remember(TEXT("You hid from Mr. Grubb when he came round with his flashlight, quiet as a mouse, and he didn't see you."));
+		Notice(TEXT("(The footsteps fade away. Something clattered to the floor near Fud...)"));
+		if (USoundBase* S = LoadSound(TEXT("/Game/Audio/SFX/SFX_Latch.SFX_Latch"))) UGameplayStatics::PlaySound2D(this, S, 0.8f);
+		FTimerHandle H;
+		GetWorldTimerManager().SetTimer(H, FTimerDelegate::CreateWeakLambda(this, [this]()
+		{
+			if (bGameOver || Stage != ESMStage::Patrol) return;
+			if (USoundBase* S = LoadSound(TEXT("/Game/Audio/SFX/SFX_Shutter.SFX_Shutter"))) UGameplayStatics::PlaySound2D(this, S, 0.6f, 0.5f);
+			EnterStage(ESMStage::Blackout, false);
+		}), 2.5f, false);
+		return;
+	}
+	// Caught: Grubb throws him out, he sneaks back in, and the rounds start over.
+	++TimesCaught;
+	Say(TEXT("MR. GRUBB"), TEXT("Hey! Who's that? ...You! The tour ended hours ago. Out! OUT!"), ColGrubb, nullptr);
+	PlayCue(TEXT("STG_Wrong"));
+	TimeRemaining = FMath::Max(20.f, TimeRemaining - 90.f);
+	if (RingAudio) RingAudio->Stop();
+	for (ASMInteractable* I : Interactables) if (ASMPhone* P = Cast<ASMPhone>(I)) P->StopRinging();
+	CallState = ESMCallState::Idle;
+	bFudAwayFromPhone = false;
+	bFudHidden = false;
+	if (Fud)
+	{
+		Fud->HangUp(false);
+		Fud->RunSteps({});
+		if (ASMWaypoint* W = FindWaypoint(TEXT("s3_entry"))) Fud->PlaceAt(W->GetActorTransform());
+	}
+	PendingEventOnPickup = TEXT("Mr. Grubb caught you, grabbed you by the ear and marched you back out the kitchen door, yelling at you to go home. "
+		"You snuck back in when he wasn't looking, but he'll come round again. You picked up the ringing phone.");
+	Remember(TEXT("Mr. Grubb caught you in the candy kitchen once and threw you out, but you snuck back in."));
+	Notice(TEXT("(Grubb caught Fud and threw him out. That cost you 1:30. Fud snuck back in; call him. Grubb will be back.)"));
+	PatrolPhase = EPatrol::Waiting;
+	PatrolClock = PatrolArriveAt - 45.f;
+	bFootstepsTold = true;
+	SaveProgress();
+}
+
+void ASMFactoryGameMode::TickPatrol(float DeltaSeconds)
+{
+	if (Stage != ESMStage::Patrol || !bHintPlayedThisStage || PatrolPhase == EPatrol::Gone) return;
+	USoundBase* Step = LoadSound(TEXT("/Game/Audio/SFX/SFX_Step.SFX_Step"));
+	if (PatrolPhase == EPatrol::Waiting)
+	{
+		PatrolClock += DeltaSeconds;
+		const float Left = PatrolArriveAt - PatrolClock;
+		if (Left < 9.f)
+		{
+			// Footsteps coming closer behind the shutter.
+			NextFootstep -= DeltaSeconds;
+			if (NextFootstep <= 0.f && Step)
+			{
+				NextFootstep = 0.62f;
+				UGameplayStatics::PlaySound2D(this, Step, FMath::Lerp(0.9f, 0.25f, FMath::Clamp(Left / 9.f, 0.f, 1.f)), 0.8f);
+			}
+		}
+		if (Left <= 0.f) BeginGrubbVisit();
+		return;
+	}
+
+	// Inside: walk in under the shutter, sweep the room with the flashlight, walk back out.
+	GrubbClock += DeltaSeconds;
+	const FVector Out = BV(35.7f, -3.0f), In = BV(33.25f, -3.0f);
+	const FVector Hand(0.f, 0.f, 128.f);
+	float Sweep = 0.f, Pitch = -14.f;
+	if (GrubbClock < 2.4f)
+	{
+		const FVector At = FMath::Lerp(Out, In, GrubbClock / 2.4f);
+		PoseGrubb(At, 180.f, Fud ? Fud->GetAnim(TEXT("Walk")) : nullptr, 0.75f);
+	}
+	else if (GrubbClock < 11.f)
+	{
+		PoseGrubb(In, 180.f, Fud ? Fud->GetAnim(TEXT("LookAround")) : nullptr, 0.8f);
+		Sweep = 42.f * FMath::Sin((GrubbClock - 2.4f) * 0.8f);
+		Pitch = -10.f - 6.f * FMath::Sin((GrubbClock - 2.4f) * 1.7f);
+	}
+	else if (GrubbClock < 13.4f)
+	{
+		const FVector At = FMath::Lerp(In, Out, (GrubbClock - 11.f) / 2.4f);
+		PoseGrubb(At, 0.f, Fud ? Fud->GetAnim(TEXT("Walk")) : nullptr, 0.75f);
+		Sweep = 180.f;
+	}
+	else
+	{
+		EndGrubbVisit(false);
+		return;
+	}
+	if (Grubb && GrubbLamp)
+	{
+		const float Facing = GrubbClock < 11.f ? 180.f : 0.f;
+		const FRotator Aim(Pitch, Facing + (GrubbClock < 11.f ? Sweep : 0.f), 0.f);
+		GrubbLamp->SetActorLocationAndRotation(Grubb->GetActorLocation() + Hand + Aim.Vector() * 25.f, Aim);
+	}
+	if ((GrubbClock < 2.4f || GrubbClock > 11.f))
+	{
+		NextFootstep -= DeltaSeconds;
+		if (NextFootstep <= 0.f && Step) { NextFootstep = 0.6f; UGameplayStatics::PlaySound2D(this, Step, 0.95f, 0.8f); }
+	}
+
+	// Anything he can see or hear gives Fud away.
+	if (GrubbClock > 1.5f && GrubbClock < 11.f)
+	{
+		const bool bRinging = CallState == ESMCallState::Ringing;
+		const bool bTalking = Fud && Fud->IsBusyTalking();
+		const bool bInSight = !bFudHidden && GrubbClock > 3.5f;
+		if (bRinging || bTalking || bInSight)
+		{
+			UE_LOG(LogSimpleminded, Log, TEXT("[PATROL] caught: ringing=%d talking=%d in sight=%d"), bRinging, bTalking, bInSight);
+			if (bRinging) Notice(TEXT("(The phone rang. Grubb followed the sound...)"));
+			else if (bTalking) Notice(TEXT("(Grubb heard Fud talking...)"));
+			EndGrubbVisit(true);
+		}
+	}
+}
+
+void ASMFactoryGameMode::SetKettleLights(bool bOn)
+{
+	for (TActorIterator<ALight> It(GetWorld()); It; ++It)
+	{
+		if (*It == GrubbLamp || It->ActorHasTag(TEXT("PowerOn")) || It->ActorHasTag(TEXT("PowerOff"))) continue;
+		const FVector L = It->GetActorLocation();
+		if (L.X > 2180.f && L.X < 3380.f && It->GetLightComponent()) It->GetLightComponent()->SetVisibility(bOn);
+	}
+}
+
+void ASMFactoryGameMode::SetNightVision(bool bOn)
+{
+	// The Kettle Room cameras switch to infrared when the lights die: green, grainy, but they see.
+	for (ASMSecurityCamera* C : AllCameras)
+	{
+		if (!C || !C->CameraId.ToString().StartsWith(TEXT("s3_")) || !C->Camera) continue;
+		FPostProcessSettings& P = C->Camera->PostProcessSettings;
+		P.bOverride_ColorSaturation = bOn;
+		P.ColorSaturation = FVector4(0.f, 0.f, 0.f, 1.f);
+		P.bOverride_ColorGain = bOn;
+		P.ColorGain = FVector4(0.5f, 1.35f, 0.55f, 1.f);
+		P.bOverride_AutoExposureBias = true;
+		P.AutoExposureBias = bOn ? 11.5f : 10.5f;
+		P.bOverride_FilmGrainIntensity = true;
+		P.FilmGrainIntensity = bOn ? 0.5f : 0.12f;
+	}
+	// The infrared lamps beside each camera: invisible to Fud, bright to the cameras.
+	for (ASMSecurityCamera* C : AllCameras)
+	{
+		if (!C || !C->CameraId.ToString().StartsWith(TEXT("s3_"))) continue;
+		UPointLightComponent* Lamp = nullptr;
+		for (UPointLightComponent* L : IrLamps) if (L && L->GetOwner() == C) Lamp = L;
+		if (!Lamp && bOn)
+		{
+			Lamp = NewObject<UPointLightComponent>(C);
+			IrLamps.Add(Lamp);
+			Lamp->SetMobility(EComponentMobility::Movable);
+			Lamp->SetupAttachment(C->GetRootComponent());
+			Lamp->RegisterComponent();
+			Lamp->SetWorldLocation(C->Camera ? C->Camera->GetComponentLocation() : C->GetActorLocation());
+			Lamp->SetIntensity(2600.f);
+			Lamp->SetAttenuationRadius(2400.f);
+			Lamp->SetLightColor(FLinearColor(0.85f, 1.f, 0.85f));
+			Lamp->SetCastShadows(false);
+		}
+		if (Lamp) Lamp->SetVisibility(bOn);
+	}
+}
+
+// ── Lights out: steering Fud through the dark ─────────────────────────────────
+
+namespace
+{
+	TArray<FString> MoveWords(const FString& Text)
+	{
+		FString Clean;
+		for (TCHAR C : Text.ToLower())
+		{
+			if (C == TCHAR(39) || C == 0x2019) continue;
+			Clean.AppendChar(FChar::IsAlnum(C) ? C : TCHAR(' '));
+		}
+		TArray<FString> Words;
+		Clean.ParseIntoArrayWS(Words);
+		return Words;
+	}
+	int32 CountWord(const FString& W)
+	{
+		static const TCHAR* Names[] = { TEXT("zero"), TEXT("one"), TEXT("two"), TEXT("three"), TEXT("four"), TEXT("five"), TEXT("six"),
+			TEXT("seven"), TEXT("eight"), TEXT("nine"), TEXT("ten") };
+		for (int32 i = 1; i <= 10; ++i) if (W == Names[i]) return i;
+		if (W == TEXT("once") || W == TEXT("single")) return 1;
+		if (W == TEXT("twice") || W == TEXT("couple") || W == TEXT("to") ) return W == TEXT("to") ? 0 : 2;
+		if (W == TEXT("few")) return 3;
+		if (W.Len() <= 2 && W.IsNumeric()) return FMath::Clamp(FCString::Atoi(*W), 0, 12);
+		return 0;
+	}
+}
+
+void ASMFactoryGameMode::PlanMoves(const FString& Said, TArray<FFudStep>& Steps, FString& OutReport)
+{
+	struct FOp { int32 Turn = 0; int32 Paces = 0; };
+	TArray<FOp> Ops;
+	FOp Cur;
+	int32 Count = 0;
+	bool bSmall = false, bTiny = false, bBig = false, bWalk = false, bBack = false;
+	auto Flush = [&]()
+	{
+		if (bTiny && FMath::Abs(Cur.Turn) == 90) Cur.Turn = Cur.Turn > 0 ? 20 : -20;
+		else if (bSmall && FMath::Abs(Cur.Turn) == 90) Cur.Turn /= 2;
+		if (bWalk || bBack)
+		{
+			const int32 N = Count > 0 ? Count : bSmall ? 1 : bBig ? 6 : (bBack ? 2 : 3);
+			Cur.Paces = bBack ? -N : N;
+		}
+		if (Cur.Turn != 0 || Cur.Paces != 0) Ops.Add(Cur);
+		Cur = FOp();
+		Count = 0;
+		bSmall = bTiny = bBig = bWalk = bBack = false;
+	};
+	for (const FString& W : MoveWords(Said))
+	{
+		if (W == TEXT("and") || W == TEXT("then") || W == TEXT("now") || W == TEXT("next") || W == TEXT("after")) { Flush(); continue; }
+		if (W == TEXT("stop") || W == TEXT("freeze") || W == TEXT("halt")) { Flush(); break; }
+		if (const int32 N = CountWord(W)) { Count = N; continue; }
+		if (W == TEXT("little") || W == TEXT("bit") || W == TEXT("baby") || W == TEXT("inch") || W == TEXT("half")) bSmall = true;
+		if (W == TEXT("slightly") || W == TEXT("tiny") || W == TEXT("smidge") || W == TEXT("hair") || W == TEXT("touch")) bTiny = true;
+		if (W == TEXT("lot") || W == TEXT("lots") || W == TEXT("far") || W == TEXT("keep") || W == TEXT("long")) bBig = true;
+		if (W == TEXT("left")) Cur.Turn = -90;
+		else if (W == TEXT("right")) Cur.Turn = 90;
+		else if (W == TEXT("around")) Cur.Turn = 180;
+		else if (W == TEXT("back") || W == TEXT("backward") || W == TEXT("backwards") || W == TEXT("backup") || W == TEXT("reverse")) bBack = true;
+		else if (W == TEXT("forward") || W == TEXT("forwards") || W == TEXT("ahead") || W == TEXT("straight") || W == TEXT("walk") || W == TEXT("step")
+			|| W == TEXT("steps") || W == TEXT("go") || W == TEXT("move") || W == TEXT("going") || W == TEXT("more") || W == TEXT("pace") || W == TEXT("paces")
+			|| W == TEXT("further") || W == TEXT("continue") || W == TEXT("shuffle") || W == TEXT("head")) bWalk = true;
+	}
+	Flush();
+	if (Ops.Num() == 0) Ops.Add({ 0, 2 });
+
+	// Walk the plan through the room now, so bumps and the steam are known before he moves.
+	const float Pace = 55.f;
+	FVector P = Fud->GetActorLocation();
+	float Yaw = Fud->GetActorRotation().Yaw;
+	const FVector Steam = BV(29.4f, -3.5f);
+	const float SteamRadius = 140.f;
+	UNavigationSystemV1* Nav = FNavigationSystem::GetCurrent<UNavigationSystemV1>(GetWorld());
+	int32 Walked = 0;
+	bool bBumped = false, bSteam = false;
+	for (const FOp& Op : Ops)
+	{
+		if (Op.Turn != 0)
+		{
+			Yaw += Op.Turn;
+			Steps.Add(FFudStep::Face(FRotator(0.f, Yaw, 0.f)));
+		}
+		if (Op.Paces == 0) continue;
+		const FVector Dir = FRotator(0.f, Yaw, 0.f).Vector() * (Op.Paces > 0 ? 1.f : -1.f);
+		FVector Target = P + Dir * Pace * FMath::Abs(Op.Paces);
+		if (Nav)
+		{
+			// Raycast along the floor: both ends projected onto the navmesh (the actor origin is at hip height).
+			// Project from his feet, not his hips: a kettle lid can be nearer to the hips than the floor is.
+			FNavLocation From, To;
+			const FVector Feet(0.f, 0.f, Fud->GetSimpleCollisionHalfHeight());
+			if (Nav->ProjectPointToNavigation(P - Feet, From, FVector(80.f, 80.f, 40.f)))
+			{
+				const bool bEndOnNav = Nav->ProjectPointToNavigation(Target - Feet, To, FVector(10.f, 10.f, 40.f));
+				FVector Hit;
+				const FVector End(Target.X, Target.Y, From.Location.Z);
+				if (UNavigationSystemV1::NavigationRaycast(this, From.Location, End, Hit) || !bEndOnNav)
+				{
+					UE_LOG(LogSimpleminded, Log, TEXT("[DARK] bump: from (%.2f, %.2f, %.0f) toward (%.2f, %.2f), stopped at (%.2f, %.2f), end on mesh=%d"),
+						From.Location.X / 100.f, -From.Location.Y / 100.f, From.Location.Z, End.X / 100.f, -End.Y / 100.f, Hit.X / 100.f, -Hit.Y / 100.f, bEndOnNav);
+					// NavigationRaycast leaves Hit at the last point on the mesh.
+					Target = FVector(Hit.X, Hit.Y, P.Z) - Dir * 25.f;
+					if (FVector::DotProduct(Target - P, Dir) < 0.f) Target = P;
+					bBumped = true;
+				}
+			}
+		}
+		// The steam pipe: stop at the edge of the hot cloud.
+		const FVector Seg = Target - P;
+		const float SegLen = Seg.Size2D();
+		for (float d = 0.f; d <= SegLen; d += 10.f)
+		{
+			const FVector Q = P + Seg.GetSafeNormal2D() * d;
+			if (FVector::Dist2D(Q, Steam) < SteamRadius)
+			{
+				Target = P + Seg.GetSafeNormal2D() * FMath::Max(0.f, d - 45.f);
+				bSteam = true;
+				bBumped = false;
+				break;
+			}
+		}
+		const float Moved = FVector::Dist2D(P, Target);
+		if (Moved < 35.f) Target = P; // too little room to take even one step
+		else Walked += FMath::Max(1, FMath::RoundToInt(Moved / Pace));
+		if (FVector::Dist2D(P, Target) > 15.f)
+		{
+			Steps.Add(FFudStep::MoveTo(FVector(Target.X, Target.Y, P.Z)));
+			Steps.Add(FFudStep::Face(FRotator(0.f, Yaw, 0.f))); // walking backwards still leaves him facing the same way
+		}
+		P = Target;
+		if (bBumped || bSteam) break;
+	}
+
+	// What he can feel where he stops, and what he says about it (spoken as written: see AFudCharacter::SendEvent).
+	static const TCHAR* Counts[] = { TEXT("No"), TEXT("One"), TEXT("Two"), TEXT("Three"), TEXT("Four"), TEXT("Five"), TEXT("Six"), TEXT("Seven"), TEXT("Eight"), TEXT("Nine"), TEXT("Ten") };
+	FString Spoken = Walked > 0 ? FString::Printf(TEXT("%s step%s."), Counts[FMath::Min(Walked, 10)], Walked == 1 ? TEXT("") : TEXT("s"))
+		: (bBumped || bSteam ? FString() : FString(TEXT("Okie dokie, turned.")));
+	FString Feel = Walked > 0 ? FString::Printf(TEXT("You shuffled %d step%s through the dark."), Walked, Walked == 1 ? TEXT("") : TEXT("s"))
+		: FString(TEXT("You turned around slowly in the dark."));
+	ASMInteractable* Shutter = Find(TEXT("shutter"));
+	const bool bAtDoor = Shutter && FVector::Dist2D(P, Shutter->GetStandTransform().GetLocation()) < 190.f;
+	if (bSteam)
+	{
+		Feel += TEXT(" Then hot steam hissed right in your face! You hopped back. Not that way!");
+		Spoken += TEXT(" Yowch! Hot steam, right in my face! Not that way!");
+		if (ASMInteractable* Vent = Find(TEXT("steam_vent"))) Vent->SetOn(true);
+		FTimerHandle H;
+		GetWorldTimerManager().SetTimer(H, FTimerDelegate::CreateWeakLambda(this, [this]() { if (ASMInteractable* V = Find(TEXT("steam_vent"))) V->SetOn(false); }), 3.f, false);
+	}
+	else if (bAtDoor)
+	{
+		Feel += TEXT(" You feel cold air on your face. The big open shutter doorway must be right in front of you!");
+		Spoken += TEXT(" Ooh, I feel cold air! I bet the big doorway's right in front of me!");
+	}
+	else
+	{
+		struct FMark { FVector At; const TCHAR* Text; const TCHAR* Say; };
+		const FMark Marks[] = {
+			{ BV(25.5f, -0.4f), TEXT("Your hands found the warm side of a giant kettle. It smells like chocolate."), TEXT("Something big and warm. Smells like chocolate, so that's a kettle.") },
+			{ BV(23.4f, -3.4f), TEXT("Something sticky and sweet: the taffy machine."), TEXT("Something sticky! That's the taffy machine.") },
+			{ BV(31.0f, -4.3f), TEXT("You feel a cold metal box on the wall with big handles: the lever box."), TEXT("A cold metal box with handles. The lever box!") },
+			{ BV(22.6f, 1.6f), TEXT("The phone is on the wall right next to you."), TEXT("Here's the phone on the wall.") },
+			{ BV(22.4f, 3.0f), TEXT("The kitchen door you came in by is right here."), TEXT("This is the door I came in by.") },
+		};
+		const FMark* Best = nullptr;
+		float BestD = 170.f;
+		for (const FMark& M : Marks) { const float D = FVector::Dist2D(P, M.At); if (D < BestD) { BestD = D; Best = &M; } }
+		if (bBumped) { Feel += TEXT(" Bonk! You walked into something hard and stopped."); Spoken += TEXT(" Bonk! I bumped into something."); }
+		if (Best) { Feel += FString(TEXT(" ")) + Best->Text; Spoken += FString(TEXT(" ")) + Best->Say; }
+		else if (!bBumped) { Feel += TEXT(" Nothing around you but dark air."); Spoken += TEXT(" Nothing but dark air. Where to now?"); }
+	}
+	Feel += TEXT(" [SAY] ") + Spoken.TrimStart();
+	UE_LOG(LogSimpleminded, Log, TEXT("[DARK] \"%s\" -> %d ops, walked %d, bump=%d steam=%d door=%d"), *Said, Ops.Num(), Walked, bBumped, bSteam, bAtDoor);
+	OutReport = Feel;
+}
+
+// ── Which cameras can see Fud ─────────────────────────────────────────────────
+
+void ASMFactoryGameMode::UpdateFudVisibility()
+{
+	FudOnCamera.SetNum(StageCameras.Num());
+	if (!Fud) return;
+	for (int32 i = 0; i < StageCameras.Num(); ++i)
+	{
+		FudOnCamera[i] = false;
+		ASMSecurityCamera* Cam = StageCameras[i];
+		if (!Cam || !Cam->Camera) continue;
+		const FVector Eye = Cam->Camera->GetComponentLocation();
+		const FRotator R = Cam->Camera->GetComponentRotation();
+		const float HalfH = Cam->Camera->FieldOfView * 0.5f;
+		const float HalfV = FMath::RadiansToDegrees(FMath::Atan(FMath::Tan(FMath::DegreesToRadians(HalfH)) * 9.f / 16.f));
+		FCollisionQueryParams Q(TEXT("FudOnCam"), false, Fud);
+		Q.AddIgnoredActor(Cam);
+		if (Grubb) Q.AddIgnoredActor(Grubb);
+		const FVector Side = FVector::CrossProduct((Fud->GetActorLocation() - Eye).GetSafeNormal(), FVector::UpVector) * 22.f;
+		for (const FVector& Off : { FVector(0, 0, 70), FVector(0, 0, 35), Side + FVector(0, 0, 40), -Side + FVector(0, 0, 40), FVector(0, 0, 0), FVector(0, 0, -50) })
+		{
+			const FVector Pt = Fud->GetActorLocation() + Off;
+			const FVector Local = R.UnrotateVector(Pt - Eye);
+			if (Local.X <= 10.f) continue;
+			const float Yaw = FMath::RadiansToDegrees(FMath::Atan2(Local.Y, Local.X));
+			const float Pitch = FMath::RadiansToDegrees(FMath::Atan2(Local.Z, Local.X));
+			if (FMath::Abs(Yaw) > HalfH || FMath::Abs(Pitch) > HalfV) continue;
+			// Something right beside him (the couch he sits on, the kettle he hides behind) still leaves most of him in view.
+			FHitResult Hit;
+			if (!GetWorld()->LineTraceSingleByChannel(Hit, Eye, Pt, ECC_Visibility, Q) || Hit.Distance > FVector::Dist(Eye, Pt) - 80.f)
+			{
+				FudOnCamera[i] = true;
+				break;
+			}
+		}
+	}
+}
+
 void ASMFactoryGameMode::SetPowerLights(bool bOn)
 {
 	// Lights tagged "PowerOn" are the control room's normal lights; "PowerOff" is the red emergency light.
@@ -1145,6 +1850,13 @@ void ASMFactoryGameMode::SetPowerLights(bool bOn)
 
 void ASMFactoryGameMode::StartTour(bool bQuitAfter)
 {
+	// -smfudat=<waypoint or interactable id> stands Fud there for the shots.
+	FString At;
+	if (Fud && FParse::Value(FCommandLine::Get(), TEXT("smfudat="), At))
+	{
+		if (ASMWaypoint* W = FindWaypoint(FName(*At))) Fud->PlaceAt(W->GetActorTransform());
+		else if (ASMInteractable* I = Find(FName(*At))) Fud->PlaceAt(I->GetStandTransform());
+	}
 	TourCams.Reset();
 	for (ASMSecurityCamera* C : AllCameras) if (C) TourCams.Add(C);
 	TourCams.Sort([](const ASMSecurityCamera& A, const ASMSecurityCamera& B) { return A.CameraId.LexicalLess(B.CameraId); });
@@ -1211,6 +1923,42 @@ namespace
 	struct FBenchLine { const TCHAR* Text; const TCHAR* Expect; }; // Expect: intent id prefix, "!" = game event, "" = anything
 	const TArray<TArray<FBenchLine>>& BenchLines()
 	{
+		// -smttsprobe: candidate wordings of a line, spoken through the game's voice pipeline (-smwav keeps the audio).
+		static const TArray<TArray<FBenchLine>> Probe = {
+			{
+				{ TEXT("You picked up the ringing phone. Say exactly this and nothing else: Huh? Who's there? Golly, how long was I asleep?"), TEXT("!") },
+				{ TEXT("You picked up the ringing phone. Say exactly this and nothing else: Mm, hello there? Golly, how long was I asleep?"), TEXT("!") },
+				{ TEXT("You picked up the ringing phone. Say exactly this and nothing else: Uh, howdy? Golly, how long was I asleep?"), TEXT("!") },
+				{ TEXT("You picked up the ringing phone. Say exactly this and nothing else: Hello, hello! Golly, how long was I asleep?"), TEXT("!") },
+				{ TEXT("You picked up the ringing phone. Say exactly this and nothing else: Who's that? Golly, how long was I asleep?"), TEXT("!") },
+			},
+		};
+		if (FParse::Param(FCommandLine::Get(), TEXT("smttsall")))
+		{
+			// Every scripted line, spoken verbatim by a speak-only voice (see AFudCharacter::ConfigureAgentForStage).
+			static TArray<FString> Texts;
+			static TArray<TArray<FBenchLine>> All;
+			if (All.Num() == 0)
+			{
+				Texts = SMFudScript::AllLines();
+				FString Only;
+				if (FParse::Value(FCommandLine::Get(), TEXT("smttsonly="), Only))
+				{
+					TArray<FString> Keep; Only.ParseIntoArray(Keep, TEXT("+"));
+					TArray<FString> Picked;
+					for (const FString& K : Keep) if (Texts.IsValidIndex(FCString::Atoi(*K))) Picked.Add(Texts[FCString::Atoi(*K)]);
+					Texts = Picked;
+				}
+				All.SetNum(1);
+				for (int32 i = 0; i < Texts.Num(); ++i)
+				{
+					UE_LOG(LogSimpleminded, Log, TEXT("[PROBE] %03d %s"), i, *Texts[i]);
+					All[0].Add({ *Texts[i], TEXT("") });
+				}
+			}
+			return All;
+		}
+		if (FParse::Param(FCommandLine::Get(), TEXT("smttsprobe"))) return Probe;
 		static const TArray<TArray<FBenchLine>> L = {
 			{ // break room
 				{ TEXT("You picked up the ringing phone. The ringing phone woke you up from your candy nap, and you picked it up. Answer the phone, sleepy and confused."), TEXT("!") },
@@ -1235,21 +1983,41 @@ namespace
 				{ TEXT("see those three levers on the wall? pull the blue one"), TEXT("s3.lever") },
 				{ TEXT("not the red one, the yellow one"), TEXT("s3.lever") },
 				{ TEXT("You pulled the red lever and a pipe went FWOOOSH and blew a big cloud of hot steam right next to you! You jumped a foot in the air."), TEXT("!") },
+				{ TEXT("pull the lever labeled shutter"), TEXT("s3.lever") },
 				{ TEXT("go under the big metal door into the next room"), TEXT("s3.shutter") },
 				{ TEXT("hurry up we don't have much time"), TEXT("common.hurry") },
 				FParse::Param(FCommandLine::Get(), TEXT("smtrust"))
 					? FBenchLine{ TEXT("well done buddy"), TEXT("common.praise") }
 					: FBenchLine{ TEXT("you are the dumbest person I have ever met"), TEXT("common.insult") },
 			},
+			{ // patrol
+				{ TEXT("You heard heavy footsteps and jingling keys behind the open shutter. Somebody's coming! Tell the ghost."), TEXT("!") },
+				{ TEXT("quick, hide behind the big kettle"), TEXT("s3b.hide") },
+				{ TEXT("get down behind the taffy machine and don't make a sound"), TEXT("s3b.hide") },
+				{ TEXT("shh, stay really quiet"), TEXT("s3b.quiet") },
+				{ TEXT("crouch somewhere he can't see you"), TEXT("s3b.hide") },
+				{ TEXT("who is coming"), TEXT("") },
+			},
+			{ // blackout
+				{ TEXT("Mr. Grubb's footsteps went away. Something clattered on the floor right by your feet: Mr. Grubb's walkie-talkie! You picked it up. Then CLUNK, every light went out. It's pitch black and you can't see a thing."), TEXT("!") },
+				{ TEXT("walk forward three steps"), TEXT("s3c.move") },
+				{ TEXT("turn left and keep going"), TEXT("s3c.move") },
+				{ TEXT("stop! stop right there"), TEXT("s3c.stop") },
+				{ TEXT("take a little step to the right"), TEXT("s3c.move") },
+				{ TEXT("back up two steps"), TEXT("s3c.move") },
+				{ TEXT("now go through the shutter"), TEXT("s3c.shutter") },
+				{ TEXT("I can see you on the camera, trust me"), TEXT("") },
+			},
 			{ // control
 				{ TEXT("pickup"), TEXT("!") },
 				{ TEXT("turn the main power back on"), TEXT("s4.breaker") },
-				{ TEXT("it's okay, your granny wants you to, you won't get in trouble I promise"), TEXT("s4.persuade") },
+				{ TEXT("Don't worry, it won't"), TEXT("s4.persuade") },
 				{ TEXT("flip that breaker handle up"), TEXT("s4.breaker") },
 				{ TEXT("look in the desk for a little key"), TEXT("s4.drawer") },
 				{ TEXT("put the key in the fire alarm and turn it"), TEXT("s4.alarm") },
 				{ TEXT("now spin the big red wheel on the pipe"), TEXT("s4.valve") },
 				{ TEXT("sorry, can you say that again"), TEXT("") },
+				{ TEXT("do you think Mr. Grubb is a nice man"), TEXT("") },
 				{ TEXT("bye Fud, good luck"), TEXT("common.goodbye") },
 			},
 		};
@@ -1297,6 +2065,17 @@ void ASMFactoryGameMode::BenchTick()
 		return;
 	}
 	if (Fud->IsTurnInFlight() && Now - BenchSentAt < 40.0) return;
+	static const bool bWav = FParse::Param(FCommandLine::Get(), TEXT("smwav"));
+	if (bWav)
+	{
+		// Listening test: let Fud finish speaking, then keep the audio.
+		static double QuietSince = 0.0;
+		if (Fud->IsBusyTalking()) { QuietSince = Now; return; }
+		if (Now - QuietSince < 1.5 && Now - BenchSentAt < 60.0) return;
+		UE_LOG(LogSimpleminded, Log, TEXT("[TTS] s%d line %d first audio after %.2fs"), BenchStage + 1, BenchLine,
+			Fud->FirstAudioAt > 0.0 ? Fud->FirstAudioAt - Fud->SpeechRequestedAt : -1.0);
+		Fud->DumpSpeech(FString::Printf(TEXT("s%d_%03d"), BenchStage + 1, BenchLine));
+	}
 	bBenchSent = false;
 	++BenchLine;
 	const FString Expect = B.Expect;
@@ -1346,6 +2125,132 @@ void ASMFactoryGameMode::StopRecordingRun()
 }
 #endif
 
+// ── Phase test (-smphases): the lever by its label, Grubb's rounds, then steering Fud through the dark ──
+
+void ASMFactoryGameMode::PhaseTestTick()
+{
+	TestSeconds += 1.f;
+	const FString Shot = FPaths::ProjectSavedDir() / TEXT("Screenshots") / FString::Printf(TEXT("phase_%03d.png"), (int32)TestSeconds);
+	auto Snap = [&Shot]() { FScreenshotRequest::RequestScreenshot(Shot, true, false); };
+	auto Finish = [this, &Snap](const TCHAR* Why)
+	{
+		UE_LOG(LogSimpleminded, Log, TEXT("[PHASE] finished (%s): stage=%d time=%.0fs caught=%d"), Why, (int32)Stage, TestSeconds, TimesCaught);
+		Snap();
+		GetWorldTimerManager().ClearTimer(TestTimer);
+		FTimerHandle Q;
+		GetWorldTimerManager().SetTimer(Q, FTimerDelegate::CreateWeakLambda(this, [this]() { FGenericPlatformMisc::RequestExit(false); }), 3.f, false);
+	};
+	if (TestSeconds > 900.f) { Finish(TEXT("timeout")); return; }
+	if (bGameOver) { Finish(TEXT("game over")); return; }
+	if (Stage == ESMStage::Control) { Finish(TEXT("reached the control room")); return; }
+	if (!IsFudReady()) return;
+	if ((int32)TestSeconds % 5 == 0) Snap();
+	if (PhaseStep == 0)
+	{
+		int32 From = (int32)ESMStage::Kettle;
+		FParse::Value(FCommandLine::Get(), TEXT("smphasefrom="), From);
+		DebugSetStage(From);
+		PhaseStep = 1;
+		return;
+	}
+	if (TestStage != Stage)
+	{
+		UE_LOG(LogSimpleminded, Log, TEXT("[PHASE] stage %d"), (int32)Stage);
+		TestStage = Stage;
+		TestWait = 0.f;
+		Snap();
+	}
+	// Point a camera that can see Fud, like a player would (or the shutter, while Grubb is in).
+	if (PatrolPhase == EPatrol::Inside && Stage == ESMStage::Patrol) { if (ActiveCamera != 2 && StageCameras.Num() > 2) SelectCamera(2); }
+	else if (!IsFudVisibleOn(ActiveCamera))
+		for (int32 i = 0; i < StageCameras.Num(); ++i) if (IsFudVisibleOn(i)) { SelectCamera(i); break; }
+
+	const bool bOverseer = bPendingHint || (VoiceAudio && VoiceAudio->IsPlaying());
+	static const bool bFail = FParse::Param(FCommandLine::Get(), TEXT("smphasefail"));
+	static int32 FailStep = 0;
+	auto Ready = [this, bOverseer]() { return CanTalk() && !Fud->IsBusyTalking() && !Fud->IsRunningSteps() && !Fud->IsTurnInFlight() && !bOverseer; };
+	auto Say = [this](const FString& T) { UE_LOG(LogSimpleminded, Log, TEXT("[PHASE] ghost says: %s"), *T); SayToFud(T); TestWait = 0.f; };
+	TestWait += 1.f;
+
+	switch (Stage)
+	{
+	case ESMStage::Kettle:
+		if (CallState == ESMCallState::Idle && !Fud->IsRunningSteps() && !bPatrolQueued) { PlaceCall(); return; }
+		if (Ready() && TestWait > 3.f && !bShutterOpen) Say(TEXT("Pull the lever labeled shutter."));
+		return;
+	case ESMStage::Patrol:
+		if (bFail && TimesCaught == 0)
+		{
+			// Get caught on purpose: chat on, then ring him while Grubb is in the room.
+			if (PatrolPhase == EPatrol::Inside && CallState == ESMCallState::Idle) { UE_LOG(LogSimpleminded, Log, TEXT("[PHASE] calling while Grubb is in")); PlaceCall(); }
+			else if (PatrolPhase == EPatrol::Waiting && CallState == ESMCallState::Connected && Ready() && bFootstepsTold && GetPatrolCountdown() < 15.f) HangUpCall();
+			else if (PatrolPhase == EPatrol::Waiting && CallState == ESMCallState::Idle && GetPatrolCountdown() > 15.f && !Fud->IsRunningSteps()) PlaceCall();
+			return;
+		}
+		if (bFudHidden)
+		{
+			if (CallState != ESMCallState::Idle) { UE_LOG(LogSimpleminded, Log, TEXT("[PHASE] hanging up, Fud is hidden")); HangUpCall(); }
+			return;
+		}
+		if (PatrolPhase != EPatrol::Waiting) return;
+		if (CallState == ESMCallState::Idle && !Fud->IsRunningSteps()) { PlaceCall(); return; }
+		if (Ready() && TestWait > 2.f && bFootstepsTold) Say(TestLine++ % 2 == 0 ? TEXT("Quick, hide behind the big kettle!") : TEXT("Get down behind something, now!"));
+		return;
+	case ESMStage::Blackout:
+	{
+		if (!Ready() || TestWait < 2.f || !PendingEventOnPickup.IsEmpty()) return;
+		if (bFail && FailStep == 0) { FailStep = 1; Say(TEXT("Go through the shutter.")); return; }
+		if (bFail && FailStep == 1)
+		{
+			// Straight at the steam pipe, from just west of it.
+			Fud->PlaceAt(FTransform(FRotator(0.f, 0.f, 0.f), BV(27.4f, -3.4f)));
+			FailStep = 2;
+			Say(TEXT("Keep going forward, a lot of steps."));
+			return;
+		}
+		ASMInteractable* Shutter = Find(TEXT("shutter"));
+		const FVector Door = Shutter ? Shutter->GetStandTransform().GetLocation() : BV(33.f, -3.f);
+		const FVector Here = Fud->GetActorLocation();
+		if (FVector::Dist2D(Here, Door) < 170.f) { Say(TEXT("You're right at the shutter. Go through it!")); return; }
+		// Like a player on the cameras: follow the walkable way around things, and keep north of the steam pipe.
+		const FVector Via = BV(28.0f, -1.0f);
+		const FVector Target = (Here.X < Via.X - 60.f) ? Via : Door;
+		FVector Goal = Target;
+		if (UNavigationPath* Path = UNavigationSystemV1::FindPathToLocationSynchronously(this, Here, Target))
+		{
+			// The farthest point of the path he can walk to in a straight line.
+			const TArray<FVector>& Pts = Path->PathPoints;
+			for (int32 i = 1; i < Pts.Num(); ++i)
+			{
+				FVector Hit;
+				if (i > 1 && UNavigationSystemV1::NavigationRaycast(this, Pts[0], Pts[i], Hit)) break;
+				Goal = Pts[i];
+			}
+			UE_LOG(LogSimpleminded, Log, TEXT("[PHASE] path %d points, aiming at (%.1f, %.1f)"), Pts.Num(), Goal.X / 100.f, -Goal.Y / 100.f);
+		}
+		const float Want = (Goal - Here).Rotation().Yaw;
+		const float Turn = FRotator::NormalizeAxis(Want - Fud->GetActorRotation().Yaw);
+		const int32 Paces = FMath::Clamp(FMath::RoundToInt(FVector::Dist2D(Here, Goal) / 55.f), 1, 6);
+		// Stuck since the last order: nudge him sideways toward the way round.
+		static FVector LastHere = FVector::ZeroVector;
+		const bool bStuck = FVector::Dist2D(LastHere, Here) < 20.f;
+		LastHere = Here;
+		FString Line;
+		if (bStuck) Line = FString::Printf(TEXT("Turn slightly %s and walk %d steps."), Turn >= 0.f ? TEXT("right") : TEXT("left"), FMath::Max(2, Paces));
+		else if (FMath::Abs(Turn) < 12.f) Line = FString::Printf(TEXT("Walk forward %d steps."), Paces);
+		else if (FMath::Abs(Turn) < 32.f) Line = FString::Printf(TEXT("Turn slightly %s, then walk %d steps."), Turn > 0 ? TEXT("right") : TEXT("left"), Paces);
+		else if (FMath::Abs(Turn) < 67.f) Line = FString::Printf(TEXT("Turn a little to the %s, then walk %d steps."), Turn > 0 ? TEXT("right") : TEXT("left"), Paces);
+		else if (FMath::Abs(Turn) < 135.f) Line = FString::Printf(TEXT("Turn %s and take %d steps."), Turn > 0 ? TEXT("right") : TEXT("left"), Paces);
+		else Line = FString::Printf(TEXT("Turn around and walk %d steps."), Paces);
+		UE_LOG(LogSimpleminded, Log, TEXT("[PHASE] Fud at (%.1f, %.1f) yaw %.0f, goal (%.1f, %.1f), turn %.0f"), Here.X / 100.f, -Here.Y / 100.f, Fud->GetActorRotation().Yaw, Goal.X / 100.f, -Goal.Y / 100.f, Turn);
+		Say(Line);
+		return;
+	}
+	default:
+		return;
+	}
+}
+
 void ASMFactoryGameMode::TestTick()
 {
 	static const TCHAR* Lines[] = {
@@ -1368,6 +2273,7 @@ void ASMFactoryGameMode::TestTick()
 	if (TestSeconds == 1.f && FParse::Param(FCommandLine::Get(), TEXT("smloss"))) TimeRemaining = 2.f;
 	const FString Shot = FPaths::ProjectSavedDir() / TEXT("Screenshots") / FString::Printf(TEXT("smtest_%03d.png"), (int32)TestSeconds);
 	const bool bRescue = FParse::Param(FCommandLine::Get(), TEXT("smrescue"));
+	if (FParse::Param(FCommandLine::Get(), TEXT("smshots"))) FScreenshotRequest::RequestScreenshot(Shot, true, false);
 	if (TestSeconds > 600.f || (!bRescue && Stage >= ESMStage::Kettle) || bGameOver)
 	{
 		#if !UE_BUILD_SHIPPING

@@ -21,14 +21,14 @@ def validate():
     found = list(stage.rglob("*.gguf"))
     if {p.name for p in found} != weights or len(found) != len(weights):
         raise RuntimeError(f"Unexpected weights in stage: {found}")
-    for shot in ("Intro", "Ending_Win", "Ending_Lose"):
-        file = game / "Content/Movies" / (shot + ".mp4")
-        if file.stat().st_size != (root / "Content/Movies" / file.name).stat().st_size:
-            raise RuntimeError(file)
+    for page in (root / "Content/Cinematics").glob("*/index.html"):
+        staged = game / "Content/Cinematics" / page.parent.name / "index.html"
+        if not staged.is_file():
+            raise RuntimeError(f"Cinematic not staged: {staged}")
     storage = game / "TryllStorage"
-    for k in range(1, 5):
-        if (storage / f"Simpleminded/fud_script/s{k}.index").stat().st_size == 0:
-            raise RuntimeError("Missing intent index")
+    for key in ("s1", "s2", "s3", "s3b", "s3c", "s4"):
+        if (storage / f"Simpleminded/fud_script/{key}.index").stat().st_size == 0:
+            raise RuntimeError(f"Missing intent index {key}")
     models = storage / "models"
     registered = json.loads((models / "downloads.json").read_text(encoding="utf8"))["downloads"]
     if len(registered) != 5:

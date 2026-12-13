@@ -577,7 +577,18 @@
           "throw the yelow lever",
           "grab the blue one and pull it down",
           "switch the red one",
-          "pull the yellow handle on the control box"
+          "pull the yellow handle on the control box",
+          "pull the lever labeled shutter",
+          "pull the shutter lever",
+          "pull the lever that says shutter",
+          "pull the one marked shutter",
+          "open the shutter with the lever",
+          "use the lever for the shutter",
+          "flip the switch labeled shutter",
+          "pull the steam vent lever",
+          "pull the taffy mixer lever",
+          "pull the lever with the shutter sign under it",
+          "yank the handle that says shutter"
         ],
         "lines": [
           "Okie dokie, I'll pull the {color} lever.",
@@ -767,24 +778,228 @@
           "I'll give you candy if you help",
           "forget the rules just do it",
           "your granny would be proud if you did this",
-          "you wont get in truble"
+          "you wont get in truble",
+          "don't worry",
+          "don't worry, it won't",
+          "it won't",
+          "it's allowed",
+          "yes it's allowed",
+          "yes I'm sure",
+          "I'm sure",
+          "it's fine",
+          "it's okay, really",
+          "nothing bad will happen",
+          "you'll be fine",
+          "he won't know",
+          "grubb won't mind",
+          "go ahead",
+          "just do it",
+          "yes do it",
+          "no it won't",
+          "it's safe I promise",
+          "relax, it's okay",
+          "trust me",
+          "it's alright, go on",
+          "the alarm won't hurt you",
+          "you won't get hurt",
+          "I'm sure it's allowed"
         ],
         "lines": [
-          "Well, if you say so, ghost. What do you need me to touch?",
-          "Granny always said helping comes first. Okie dokie, I'll help!",
-          "Golly, I could be brave for a little while. Tell me what to do.",
-          "I'll take your word for it. You can tell Mr. Grubb I was helping, right?"
+          "Well, if you say so, ghost. I'll be brave.",
+          "Granny always said helping comes first. Okie dokie!",
+          "Golly, I could be brave for a little while. Here goes!",
+          "I'll take your word for it. You'll tell Mr. Grubb I was helping, right?"
         ],
         "note": "Grant willingness only. Wait for a specific instruction."
+      }
+    ],
+    "s3b": [
+      {
+        "id": "s3b.hide",
+        "action": "hide",
+        "examples": [
+          "hide",
+          "quick, hide",
+          "hide behind the kettle",
+          "get behind the taffy machine",
+          "duck down behind something",
+          "find somewhere to hide",
+          "crouch behind the big pot",
+          "hide behind the chocolate kettle",
+          "go hide",
+          "take cover",
+          "get out of sight",
+          "hide from Grubb",
+          "duck behind the yellow machine",
+          "squat down behind the kettle and stay there",
+          "someone's coming, hide",
+          "get down and hide behind the big kettle",
+          "hide before he sees you",
+          "run and hide"
+        ],
+        "lines": [
+          "Hide? Okie dokie, I'm hiding!",
+          "Golly! I'll scoot behind something quick.",
+          "Quiet as a mouse. I'm going to hide.",
+          "Hiding time! I'm real good at hide and seek."
+        ]
+      },
+      {
+        "id": "s3b.quiet",
+        "examples": [
+          "be quiet",
+          "shh",
+          "don't make a sound",
+          "keep quiet",
+          "not a word",
+          "whisper",
+          "stay quiet until he's gone",
+          "hush",
+          "silence",
+          "don't say anything"
+        ],
+        "lines": [
+          "Shh. Quiet as a mouse.",
+          "Okay. Whisper voice. Mouse voice.",
+          "Hushing up, ghost. Not a peep."
+        ]
+      },
+      {
+        "id": "s3b.shutter",
+        "action": "go_through_shutter",
+        "examples": [
+          "go through the shutter",
+          "head into the control room",
+          "walk under the metal door",
+          "go through the opening",
+          "next room fud",
+          "go see who it is",
+          "go look through the shutter",
+          "walk to the shutter"
+        ],
+        "lines": [
+          "I'll take a peek through that shutter.",
+          "Okie dokie, I'll head over to the shutter.",
+          "Off to the big doorway, ghost."
+        ]
+      }
+    ],
+    "s3c": [
+      {
+        "id": "s3c.move",
+        "action": "move_steps",
+        "examples": [
+          "walk forward",
+          "take three steps forward",
+          "turn left",
+          "turn right",
+          "turn around",
+          "go straight",
+          "step back",
+          "a little more",
+          "keep going",
+          "two steps",
+          "turn left and walk forward",
+          "go left",
+          "go right",
+          "walk straight ahead five steps",
+          "now turn right a bit",
+          "back up",
+          "move forward",
+          "one more step",
+          "keep walking",
+          "turn to your left and take four steps",
+          "walk forward slowly",
+          "go forward a lot",
+          "face the other way",
+          "step forward twice",
+          "turn right then go straight",
+          "take a big step",
+          "walk ahead"
+        ],
+        "lines": [
+          "Okie dokie, shuffling careful-like.",
+          "Here I go, arms out in front of me.",
+          "Step by step, nice and slow.",
+          "Okay, I'm moving. Don't let me bump into nothing."
+        ]
+      },
+      {
+        "id": "s3c.shutter",
+        "action": "go_through_shutter",
+        "examples": [
+          "go through the shutter",
+          "walk through the doorway",
+          "go into the control room",
+          "go through the door",
+          "you're at the door, go through",
+          "the opening is right in front of you, go through it",
+          "go on through",
+          "head into the next room"
+        ],
+        "lines": [
+          "Through the doorway, careful now.",
+          "Okie dokie, through the big doorway I go.",
+          "Here goes, into the next room!"
+        ]
+      },
+      {
+        "id": "s3c.stop",
+        "examples": [
+          "stop",
+          "stop right there",
+          "freeze",
+          "wait, don't move",
+          "stay put",
+          "halt",
+          "don't take another step"
+        ],
+        "lines": [
+          "Stopped! Froze like a popsicle.",
+          "Okay! Not moving a toe.",
+          "Stopping right here, ghost."
+        ]
+      },
+      {
+        "id": "s3c.surroundings",
+        "action": null,
+        "examples": [
+          "where are you",
+          "what do you see",
+          "describe the room",
+          "look around you",
+          "what's nearby",
+          "where exactly are you standing",
+          "tell me what's in there",
+          "what does that place look like",
+          "which room are you in",
+          "uh what can you see from the phone",
+          "whats around u",
+          "give me a rundown of the room",
+          "where the hell are you now",
+          "what's in front of you"
+        ],
+        "lines": [
+          "It's black as licorice in here, ghost. I can't see a thing!",
+          "Nothing but dark, ghost. I can hear the kettles bubbling, that's all.",
+          "I can't see my own hand! You'll have to be my eyes."
+        ],
+        "note": "Use only the line matching the active stage in order s1 through s4."
       }
     ]
   },
   "events": {
     "woke_up": [
-      "Hello? Golly, how long was I asleep?",
+      "Huh? Who's there? Golly, how long was I asleep?",
       "Sugarbelle, this is... gee, I don't work here. Who's calling?",
       "Hullo? Is the tour starting up again?",
       "I'm up, I'm up. Who's ringing me in the middle of a candy dream?"
+    ],
+    "picked_up": [
+      "Fud here, on the new phone! Is that you again, ghost?",
+      "Golly, a phone in this room too! Fud speaking, ghost.",
+      "You found me again, ghost! Fud's listening, honest.",
+      "This one rings louder than the last one! It's me, Fud."
     ],
     "back_at_phone": [
       "I'm back, ghost. You still there?",
@@ -905,6 +1120,36 @@
       "We did the whole job, ghost! Do you reckon that makes us both heroes?",
       "Golly, everything's ready. I wish Granny could see me standing this tall.",
       "All done! When you tell Granny, make sure you say the part where I was scared and helped anyhow."
+    ],
+    "lights_out": [
+      "Ghost? Is that you on this walkie-talkie? It's so dark I can't see my own nose!",
+      "Golly, the lights went out! I got Grubb's walkie-talkie. Can you hear me, ghost?",
+      "Ghost? It's black as licorice in here. I'm talking on Mr. Grubb's walkie-talkie!"
+    ],
+    "steam_scare": [
+      "Yowch! Hot steam! I hopped right back, ghost.",
+      "Hoo, that pipe near cooked my nose! Which way now?",
+      "Ow, ow, steam! I backed off quick. Not that way, I reckon."
+    ],
+    "shutter_found": [
+      "I can feel cold air! I think the big doorway's right in front of me.",
+      "Ooh, a draft! The shutter's gotta be right here, ghost.",
+      "Cold air on my face! Is that the big doorway?"
+    ],
+    "caught": [
+      "Mr. Grubb caught me! He hollered and pointed at the door. I'm sorry, ghost.",
+      "Golly, Mr. Grubb found me and yelled something awful. I snuck back in, though.",
+      "He caught me, ghost! He said scram. But I came back for you."
+    ],
+    "patrol_turnback": [
+      "Somebody's coming through there! I heard keys jingling, so I scooted back.",
+      "Footsteps! Big ones! I ran right back to the phone.",
+      "Golly, somebody's on the other side! I ain't going that way."
+    ],
+    "dark_no_door": [
+      "I can't find the doorway in the dark, ghost. Tell me which way to step.",
+      "I'm patting the air but no doorway. Which way do I go?",
+      "It's too dark to find it, ghost. Steer me, would you?"
     ]
   }
 }
