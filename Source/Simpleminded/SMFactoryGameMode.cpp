@@ -1253,7 +1253,7 @@ void ASMFactoryGameMode::Tick(float DeltaSeconds)
 #if !UE_BUILD_SHIPPING
 	if (CaptureHandle.IsValid() && FPlatformTime::Seconds() >= NextCapture)
 	{
-		NextCapture = FPlatformTime::Seconds() + 1.0 / 20.;
+		NextCapture = FMath::Max(NextCapture + 1.0 / 30., FPlatformTime::Seconds());
 		FScreenshotRequest::RequestScreenshot(true);
 	}
 #endif

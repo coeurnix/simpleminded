@@ -261,6 +261,10 @@ void ASMPlayerController::ViewCamera(ASMSecurityCamera* Camera)
 
 FString ASMPlayerController::GetMicProblem() const
 {
+	#if !UE_BUILD_SHIPPING
+	// The automated caller supplies text directly. No microphone is used.
+	if (FParse::Param(FCommandLine::Get(), TEXT("smrecord")) && FParse::Param(FCommandLine::Get(), TEXT("smtest"))) return FString();
+#endif
 	if (!LastVoiceError.IsEmpty()) return LastVoiceError;
 	if (Voice && Voice->IsMicrophoneUnavailable()) return TEXT("(No microphone found. Press ENTER to type instead.)");
 	return FString();

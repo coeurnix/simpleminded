@@ -71,6 +71,8 @@ def make_zip(small=False):
     player_notes = player_notes.replace("Extract the whole Windows folder", "Extract the entire ZIP")
     player_notes = player_notes.replace("[the music notes](SourceArt/Audio/Music/MUSIC.md)", "the music notes in the source repository")
     with zipfile.ZipFile(out, "w", allowZip64=True, compresslevel=1) as z:
+        # The web build has two bootstrap executables. Only this one runs setup.
+        z.writestr(".itch.toml", '[[actions]]\nname = "play"\npath = "Simpleminded/Simpleminded.exe"\n')
         if small:
             z.write(launcher, "Simpleminded/Simpleminded.exe")
             player_notes = ("FIRST RUN - Start Simpleminded.exe and choose Download and play. "
