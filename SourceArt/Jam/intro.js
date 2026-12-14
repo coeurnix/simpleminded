@@ -23,4 +23,3 @@ for(let n=Number(process.argv[2] || 315);n<1310;n++){
 }
 ws.send(JSON.stringify({id:++id,method:'Browser.close'}))
 })().catch(e=>{console.error(e);edge.kill()})
-

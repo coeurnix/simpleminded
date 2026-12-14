@@ -49,4 +49,4 @@ def stamp(t):
     m = round(1000*t)
     return f"00:{m//60000:02}:{m//1000%60:02},{m%1000:03}"
 out = Path("Itch/Simpleminded-Gameplay.en.srt")
-out.write_text("".join(f"{i}\n{stamp(a)} --> {stamp(b)}\n{fill(text,45)}\n\n" for i,(a,b,text) in enumerate(cues,1)),encoding="utf8")
+out.write_text("".join(f"{i}\n{stamp(a)} --> {stamp(b)}\n{fill(text,45)}\n\n" for i,(a,b,text) in enumerate(cues,1)).rstrip()+"\n",encoding="utf8")
