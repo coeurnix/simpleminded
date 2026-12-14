@@ -20,6 +20,9 @@
 #include "TryllVoiceInputComponent.h"
 #include "TryllVoiceInput.h"
 #include "TryllError.h"
+#include "TryllSubsystem.h"
+#include "Misc/FileHelper.h"
+#include "TryllRuntimeSettings.h"
 
 FString GSMMenuTranscript;
 
@@ -320,6 +323,116 @@ void ASMPlayerController::SubmitText(const FString& Text)
 	if (ASMFactoryGameMode* GM = GetWorld()->GetAuthGameMode<ASMFactoryGameMode>()) GM->SayToFud(Text);
 }
 
+#if !UE_BUILD_SHIPPING
+// ── Recorded caller (reel capture) ─────────────────────────────────────────────
+
+bool ASMPlayerController::IsRecordedVoiceReady() const
+{
+	return RecordedVoice.IsValid() && RecordedVoice->IsValid();
+}
+
+void ASMPlayerController::TickRecordedVoice()
+{
+	if (!FParse::Param(FCommandLine::Get(), TEXT("smreel"))) return;
+	UTryllSubsystem* Tryll = GetGameInstance() ? GetGameInstance()->GetSubsystem<UTryllSubsystem>() : nullptr;
+	if (!RecordedVoice.IsValid() && !bCreatingRecordedVoice && Tryll && Tryll->IsSessionReady())
+	{
+		// Same STT model and vocabulary as the player's microphone, declared at the files' 16 kHz.
+		FTryllVoiceInputConfig Config;
+		Config.ModelName = USMGameInstance::SttModel;
+		Config.InputFormat.SampleRate = 16000;
+		Config.HotwordsStoragePath = UTryllRuntimeSettings::NormalizeStorageRelativePath(USMGameInstance::HotwordsRelativePath());
+		Config.HotwordsScore = 1.0f;
+		bCreatingRecordedVoice = true;
+		TWeakObjectPtr<ASMPlayerController> Weak(this);
+		Tryll->RequestCreateVoiceInput(Config, [Weak](TSharedPtr<FTryllVoiceInput> NewVoice, FTryllError Error)
+		{
+			if (!Weak.IsValid()) return;
+			Weak->bCreatingRecordedVoice = false;
+			if (!Error.IsOk() || !NewVoice.IsValid())
+			{
+				UE_LOG(LogTemp, Warning, TEXT("[Reel] recorded voice input failed: %s"), *Error.Message);
+				return;
+			}
+			Weak->RecordedVoice = NewVoice;
+			NewVoice->SetOnTranscriptUpdate([Weak](const FTryllTranscriptUpdate& Update)
+			{
+				if (!Weak.IsValid()) return;
+				if (Update.Kind == ETryllTranscriptUpdateKind::UtteranceFinal)
+				{
+					Weak->bAwaitingRecordedFinal = false;
+					Weak->LastRecordedTranscript = Update.Text;
+					UE_LOG(LogTemp, Log, TEXT("[Reel] heard \"%s\""), *Update.Text);
+				}
+				Weak->HandleTranscript(Update);
+			});
+			NewVoice->SetOnError([Weak](const FTryllError& Err)
+			{
+				UE_LOG(LogTemp, Warning, TEXT("[Reel] recorded voice error: %s"), *Err.Message);
+				if (Weak.IsValid()) { Weak->bTalking = false; Weak->bAwaitingRecordedFinal = false; }
+			});
+			UE_LOG(LogTemp, Log, TEXT("[Reel] recorded voice input ready"));
+		});
+	}
+	if (!bTalking || RecordedPcm.Num() == 0 || !RecordedVoice.IsValid()) return;
+	// Stream what a microphone would have delivered by now, then release the talk key.
+	const int32 Due = FMath::Min(RecordedPcm.Num(), FMath::FloorToInt32((FPlatformTime::Seconds() - RecordedStart) * 16000.0));
+	if (Due > RecordedSent)
+	{
+		RecordedVoice->SendAudioBuffer(RecordedPcm.GetData() + RecordedSent, Due - RecordedSent);
+		float Peak = 0.f;
+		for (int32 i = RecordedSent; i < Due; ++i) Peak = FMath::Max(Peak, FMath::Abs(RecordedPcm[i] / 32768.f));
+		MicLevel = Peak;
+		RecordedSent = Due;
+	}
+	if (RecordedSent >= RecordedPcm.Num())
+	{
+		bTalking = false;
+		MicLevel = 0.f;
+		RecordedPcm.Reset();
+		RecordedVoice->EndUtterance();
+	}
+}
+
+bool ASMPlayerController::SpeakRecorded(const FString& WavPath)
+{
+	ASMFactoryGameMode* GM = GetWorld()->GetAuthGameMode<ASMFactoryGameMode>();
+	if (bTalking || bAwaitingRecordedFinal || !IsRecordedVoiceReady() || !GM || !GM->CanTalk()) return false;
+	// 16-bit mono 16 kHz WAV, as reel.py writes it; find the data chunk.
+	TArray<uint8> Bytes;
+	if (!FFileHelper::LoadFileToArray(Bytes, *WavPath) || Bytes.Num() < 44) { UE_LOG(LogTemp, Warning, TEXT("[Reel] missing %s"), *WavPath); return false; }
+	int32 At = 12;
+	while (At + 8 <= Bytes.Num())
+	{
+		const int32 Size = Bytes[At + 4] | (Bytes[At + 5] << 8) | (Bytes[At + 6] << 16) | (Bytes[At + 7] << 24);
+		if (FMemory::Memcmp(&Bytes[At], "data", 4) == 0)
+		{
+			const int32 Count = FMath::Min(Size, Bytes.Num() - At - 8) / 2;
+			RecordedPcm.SetNumUninitialized(Count);
+			FMemory::Memcpy(RecordedPcm.GetData(), &Bytes[At + 8], Count * 2);
+			break;
+		}
+		At += 8 + Size + (Size & 1);
+	}
+	if (RecordedPcm.Num() == 0) return false;
+	if (GM->GetFud() && GM->GetFud()->IsBusyTalking()) GM->GetFud()->InterruptSpeech();
+	FTryllUtteranceOptions Opts;
+	Opts.bAutoFinishOnSilence = false;   // push-to-talk, like the player's SPACE key
+	Opts.MaxUtteranceMs = 30000;
+	RecordedVoice->BeginUtterance(Opts, [](const FTryllError& Error)
+	{
+		if (!Error.IsOk()) UE_LOG(LogTemp, Warning, TEXT("[Reel] begin utterance: %s"), *Error.Message);
+	});
+	bTalking = true;
+	bAwaitingRecordedFinal = true;
+	LiveTranscript.Reset();
+	RecordedSent = 0;
+	RecordedStart = FPlatformTime::Seconds();
+	if (USoundBase* S = LoadObject<USoundBase>(nullptr, TEXT("/Game/Audio/SFX/SFX_MicOn.SFX_MicOn"))) UGameplayStatics::PlaySound2D(this, S, 0.4f);
+	return true;
+}
+#endif
+
 void ASMPlayerController::OnCall()
 {
 	if (Hud.IsValid() && Hud->IsChatFocused()) return;
@@ -372,6 +485,9 @@ void ASMPlayerController::QuitToMenu()
 void ASMPlayerController::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
+#if !UE_BUILD_SHIPPING
+	TickRecordedVoice();
+#endif
 	if (AscentCamera)
 	{
 		const float Prev = AscentSeconds;

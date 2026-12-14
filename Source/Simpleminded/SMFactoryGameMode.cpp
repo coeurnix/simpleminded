@@ -35,6 +35,10 @@
 #include "Engine/SkeletalMesh.h"
 #include "Camera/CameraComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Components/SceneCaptureComponent2D.h"
+#include "Engine/TextureRenderTarget2D.h"
+#include "RenderingThread.h"
+#include "RHIGPUReadback.h"
 
 namespace
 {
@@ -107,14 +111,17 @@ void ASMFactoryGameMode::PlayCue(const TCHAR* Name)
 {
 	if (USoundBase* Sound = LoadSound(FString::Printf(TEXT("/Game/Audio/Music/%s.%s"), Name, Name)))
 	{
-		UGameplayStatics::PlaySound2D(this, Sound, MusicGain);
 		UE_LOG(LogSimpleminded, Log, TEXT("[Music] %s"), Name);
+		// Reel capture: the film has its own score; the log keeps the cue times for the edit.
+		if (FParse::Param(FCommandLine::Get(), TEXT("smnomusic"))) return;
+		UGameplayStatics::PlaySound2D(this, Sound, MusicGain);
 	}
 }
 
 void ASMFactoryGameMode::StartMusic(bool bUrgent)
 {
 	bUrgentMusic = bUrgent;
+	if (FParse::Param(FCommandLine::Get(), TEXT("smnomusic"))) { UE_LOG(LogSimpleminded, Log, TEXT("[Music] %s (muted)"), bUrgent ? TEXT("urgent") : TEXT("calm")); return; }
 	const TCHAR* Name = bUrgent ? TEXT("MUS_Level_Urgent") : TEXT("MUS_Level_Calm");
 	USoundBase* Track = LoadSound(FString::Printf(TEXT("/Game/Audio/Music/%s.%s"), Name, Name));
 	if (!Track) return;
@@ -353,6 +360,9 @@ void ASMFactoryGameMode::EnterStage(ESMStage NewStage, bool bFromSave)
 	}
 	FudOnCamera.Reset();
 	MissedVisibilityChecks.Reset();
+#if !UE_BUILD_SHIPPING
+	CoverPauseUntil = FPlatformTime::Seconds() + 1.0;
+#endif
 	ActiveCamera = 0;
 	SelectCamera(0);
 
@@ -1255,6 +1265,8 @@ void ASMFactoryGameMode::Tick(float DeltaSeconds)
 	{
 		NextCapture = FMath::Max(NextCapture + 1.0 / 30., FPlatformTime::Seconds());
 		FScreenshotRequest::RequestScreenshot(true);
+		static const bool bCoverage = FParse::Param(FCommandLine::Get(), TEXT("smreel")) && !FParse::Param(FCommandLine::Get(), TEXT("smnocover"));
+		if (bCoverage) CaptureCoverage();
 	}
 #endif
 	if (bGameOver || bIntroPlaying) return;
@@ -1368,6 +1380,10 @@ void ASMFactoryGameMode::SelectCamera(int32 Index)
 {
 	if (StageCameras.Num() == 0) return;
 	ActiveCamera = (Index % StageCameras.Num() + StageCameras.Num()) % StageCameras.Num();
+#if !UE_BUILD_SHIPPING
+	if (CaptureHandle.IsValid() && StageCameras[ActiveCamera])
+		UE_LOG(LogSimpleminded, Log, TEXT("[Reel] view %s at %.3f"), *StageCameras[ActiveCamera]->CameraId.ToString(), FPlatformTime::Seconds() - RecordingStart);
+#endif
 	if (ASMPlayerController* PC = Cast<ASMPlayerController>(GetWorld()->GetFirstPlayerController()))
 	{
 		PC->ViewCamera(StageCameras[ActiveCamera]);
@@ -1947,6 +1963,15 @@ namespace
 			if (All.Num() == 0)
 			{
 				Texts = SMFudScript::AllLines();
+				FString SayFile;
+				if (FParse::Value(FCommandLine::Get(), TEXT("smttsfile="), SayFile))
+				{
+					// Speak arbitrary lines instead (one per line of the file): for re-voicing a line in Fud's voice.
+					TArray<FString> Lines;
+					FFileHelper::LoadFileToStringArray(Lines, *SayFile);
+					Texts.Reset();
+					for (const FString& L : Lines) if (!L.TrimStartAndEnd().IsEmpty()) Texts.Add(L.TrimStartAndEnd());
+				}
 				FString Only;
 				if (FParse::Value(FCommandLine::Get(), TEXT("smttsonly="), Only))
 				{
@@ -2121,6 +2146,95 @@ void ASMFactoryGameMode::StartRecordingRun()
 	UE_LOG(LogSimpleminded, Log, TEXT("[Reel] Recording started"));
 }
 
+void ASMFactoryGameMode::CaptureCoverage()
+{
+	// One extra angle at a time: the stage camera the player is not looking through that best sees Fud.
+	// Each camera has its own capture component, so it keeps its own temporal history (TAA, Lumen) between frames.
+	const int32 W = 1600, H = 900;
+	const double Now = FPlatformTime::Seconds();
+	if (CoverCaptures.Num() == 0)
+	{
+		for (ASMSecurityCamera* Cam : AllCameras)
+		{
+			if (!Cam) continue;
+			USceneCaptureComponent2D* Cap = NewObject<USceneCaptureComponent2D>(this);
+			Cap->RegisterComponentWithWorld(GetWorld());
+			Cap->bCaptureEveryFrame = false;
+			Cap->bCaptureOnMovement = false;
+			Cap->bAlwaysPersistRenderingState = true;
+			Cap->CaptureSource = SCS_FinalColorLDR;
+			UTextureRenderTarget2D* RT = NewObject<UTextureRenderTarget2D>(this);
+			RT->InitCustomFormat(W, H, PF_B8G8R8A8, false);
+			RT->UpdateResourceImmediate(true);
+			Cap->TextureTarget = RT;
+			CoverCaptures.Add(Cam->CameraId, Cap);
+			CoverTargets.Add(Cam->CameraId, RT);
+			IFileManager::Get().MakeDirectory(*(RecordingDir / Cam->CameraId.ToString()), true);
+		}
+		CoverPauseUntil = Now + 1.0;
+	}
+	if (Now < CoverPauseUntil) return;
+	// Stay on the current angle while it still shows Fud; otherwise take the first other camera that does.
+	int32 Pick = INDEX_NONE;
+	for (int32 i = 0; i < StageCameras.Num(); ++i)
+		if (i != ActiveCamera && StageCameras[i] && StageCameras[i]->CameraId == CoverCamera && IsFudVisibleOn(i)) Pick = i;
+	for (int32 i = 0; i < StageCameras.Num() && Pick == INDEX_NONE; ++i)
+		if (i != ActiveCamera && IsFudVisibleOn(i)) Pick = i;
+	for (int32 i = 0; i < StageCameras.Num() && Pick == INDEX_NONE; ++i)
+		if (i != ActiveCamera && StageCameras[i] && StageCameras[i]->CameraId == CoverCamera) Pick = i;
+	for (int32 i = 0; i < StageCameras.Num() && Pick == INDEX_NONE; ++i)
+		if (i != ActiveCamera) Pick = i;
+	if (Pick == INDEX_NONE || !StageCameras[Pick]) return;
+	ASMSecurityCamera* Cam = StageCameras[Pick];
+	if (Cam->CameraId != CoverCamera)
+	{
+		CoverCamera = Cam->CameraId;
+		UE_LOG(LogSimpleminded, Log, TEXT("[Reel] cover %s at %.3f"), *CoverCamera.ToString(), Now - RecordingStart);
+	}
+	USceneCaptureComponent2D* Cap = CoverCaptures.FindRef(Cam->CameraId);
+	UTextureRenderTarget2D* RT = CoverTargets.FindRef(Cam->CameraId);
+	if (!Cap || !RT) return;
+	UCameraComponent* Lens = Cam->Camera;
+	Cap->SetWorldTransform(Lens->GetComponentTransform());
+	Cap->FOVAngle = Lens->FieldOfView;
+	Cap->PostProcessSettings = Lens->PostProcessSettings;
+	Cap->PostProcessBlendWeight = 1.f;
+	Cap->CaptureScene();
+	FTextureRenderTargetResource* Res = RT->GameThread_GetRenderTargetResource();
+	const int32 Ms = FMath::RoundToInt((Now - RecordingStart) * 1000.);
+	const FString Name = RecordingDir / Cam->CameraId.ToString() / FString::Printf(TEXT("%08d.jpg"), Ms);
+	// Asynchronous readback: copy to a staging texture now, collect it a few frames later (no GPU stall).
+	ENQUEUE_RENDER_COMMAND(SMCoverageReadback)([Res, Name, W, H](FRHICommandListImmediate& RHICmdList)
+	{
+		struct FPending { TSharedPtr<FRHIGPUTextureReadback> RB; FString Name; };
+		static TArray<FPending> Pending;
+		static TArray<TSharedPtr<FRHIGPUTextureReadback>> Free;
+		while (Pending.Num() && Pending[0].RB->IsReady())
+		{
+			FPending P = Pending[0];
+			Pending.RemoveAt(0);
+			int32 Pitch = 0;
+			if (const FColor* Src = static_cast<const FColor*>(P.RB->Lock(Pitch)))
+			{
+				TArray<FColor> Data;
+				Data.SetNumUninitialized(W * H);
+				for (int32 Y = 0; Y < H; ++Y) FMemory::Memcpy(&Data[Y * W], Src + (int64)Y * Pitch, W * sizeof(FColor));
+				P.RB->Unlock();
+				Async(EAsyncExecution::ThreadPool, [Name = P.Name, W, H, Data = MoveTemp(Data)]()
+				{
+					TArray64<uint8> JPG;
+					if (FImageUtils::CompressImage(JPG, TEXT("jpg"), FImageView(Data.GetData(), W, H), 92))
+						FFileHelper::SaveArrayToFile(JPG, *Name);
+				});
+			}
+			Free.Add(P.RB);
+		}
+		TSharedPtr<FRHIGPUTextureReadback> RB = Free.Num() ? Free.Pop() : MakeShared<FRHIGPUTextureReadback>(TEXT("SMCover"));
+		RB->EnqueueCopy(RHICmdList, Res->GetRenderTargetTexture());
+		Pending.Add({ RB, Name });
+	});
+}
+
 void ASMFactoryGameMode::StopRecordingRun()
 {
 	if (!CaptureHandle.IsValid()) return;
@@ -2277,6 +2391,8 @@ void ASMFactoryGameMode::TestTick()
 	};
 	TestSeconds += 1.f;
 	if (TestSeconds == 1.f && FParse::Param(FCommandLine::Get(), TEXT("smloss"))) TimeRemaining = 2.f;
+	float Clock = 0.f;
+	if (TestSeconds == 1.f && FParse::Value(FCommandLine::Get(), TEXT("smclock="), Clock) && Clock > 0.f) TimeRemaining = Clock;
 	const FString Shot = FPaths::ProjectSavedDir() / TEXT("Screenshots") / FString::Printf(TEXT("smtest_%03d.png"), (int32)TestSeconds);
 	const bool bRescue = FParse::Param(FCommandLine::Get(), TEXT("smrescue"));
 	if (FParse::Param(FCommandLine::Get(), TEXT("smshots"))) FScreenshotRequest::RequestScreenshot(Shot, true, false);
@@ -2299,11 +2415,39 @@ void ASMFactoryGameMode::TestTick()
 	}
 	if (FParse::Param(FCommandLine::Get(), TEXT("smrecord")))
 	{
+		// The reel opens with one more line of small talk; it shifts every later line by one.
+		const bool bReelCams = FParse::Param(FCommandLine::Get(), TEXT("smreel"));
+		const int32 L = bReelCams ? TestLine - 1 : TestLine;
 		int32 BestCam = 0;
-		if (Stage == ESMStage::BreakRoom && TestLine >= 2) BestCam = 1;
-		if (Stage == ESMStage::Packing) BestCam = TestLine >= 4 ? 2 : TestLine == 3 ? 1 : 0;
-		if (Stage == ESMStage::Kettle && TestLine >= 6) BestCam = 2;
-		if (Stage == ESMStage::Control && (TestLine == 12 || TestLine < 10)) BestCam = 1;
+		if (Stage == ESMStage::BreakRoom && TestLine >= (bReelCams ? 4 : 2)) BestCam = 1;
+		if (Stage == ESMStage::Packing) BestCam = L >= 4 ? 2 : L == 3 ? 1 : 0;
+		if (Stage == ESMStage::Kettle && L >= 6) BestCam = 2;
+		if (Stage == ESMStage::Control && (L == 11 || L < 10)) BestCam = 1;
+		if (bReelCams && Stage == ESMStage::Patrol && (bFudHidden || PatrolPhase == EPatrol::Inside))
+		{
+			// Grubb's rounds: watch the shutter he comes through, from the camera that sees it best and closest.
+			const FVector Target = BV(33.25f, -3.0f) + FVector(0.f, 0.f, 120.f);
+			float Best = TNumericLimits<float>::Max();
+			for (int32 i = 0; i < StageCameras.Num(); ++i)
+			{
+				ASMSecurityCamera* Cam = StageCameras[i];
+				if (!Cam || !Cam->Camera) continue;
+				const FVector Eye = Cam->Camera->GetComponentLocation();
+				const FVector Local = Cam->Camera->GetComponentRotation().UnrotateVector(Target - Eye);
+				if (Local.X <= 10.f) continue;
+				const float HalfH = Cam->Camera->FieldOfView * 0.5f;
+				const float Yaw = FMath::RadiansToDegrees(FMath::Atan2(Local.Y, Local.X));
+				const float Pitch = FMath::RadiansToDegrees(FMath::Atan2(Local.Z, Local.X));
+				if (FMath::Abs(Yaw) > HalfH * 0.8f || FMath::Abs(Pitch) > HalfH * 0.45f) continue;
+				FCollisionQueryParams Q(TEXT("ReelShutter"), true, Fud);
+				Q.AddIgnoredActor(Cam);
+				if (Grubb) Q.AddIgnoredActor(Grubb);
+				FHitResult Hit;
+				if (GetWorld()->LineTraceSingleByChannel(Hit, Eye, Target, ECC_Visibility, Q) && Hit.Distance < FVector::Dist(Eye, Target) - 100.f) continue;
+				const float Score = FVector::Dist(Eye, Target) + (IsFudVisibleOn(i) ? 0.f : 400.f);
+				if (Score < Best) { Best = Score; BestCam = i; }
+			}
+		}
 		if (BestCam != ActiveCamera) SelectCamera(BestCam);
 	}
 	if (TestStage != Stage)
@@ -2318,8 +2462,46 @@ void ASMFactoryGameMode::TestTick()
 		if (Stage == ESMStage::Patrol && (bFudHidden || PatrolPhase != EPatrol::Waiting)) return;
 		if (CallState == ESMCallState::Idle && !Fud->IsRunningSteps()) { PlaceCall(); return; }
 		if (!CanTalk() || Fud->IsBusyTalking() || Fud->IsRunningSteps() || !PendingEventOnPickup.IsEmpty() || bPendingHint || (VoiceAudio && VoiceAudio->IsPlaying()) || bWinPending) return;
+#if !UE_BUILD_SHIPPING
+		static const bool bReel = FParse::Param(FCommandLine::Get(), TEXT("smreel"));
+		ASMPlayerController* PC = bReel ? Cast<ASMPlayerController>(GetWorld()->GetFirstPlayerController()) : nullptr;
+		if (bReel && (!PC || !PC->IsRecordedVoiceReady() || PC->IsSpeakingRecorded() || Fud->IsTurnInFlight())) { TestWait = 0.f; return; }
+#endif
 		if (++TestWait < 2.f) return;
 		TestWait = 0.f;
+#if !UE_BUILD_SHIPPING
+		if (bReel)
+		{
+			// The voiced caller: small talk that earns Fud's trust, then the rescue. Every line goes through STT.
+			FString Name;
+			switch (Stage)
+			{
+			case ESMStage::BreakRoom: Name = TestLine == 0 ? TEXT("fire") : TestLine == 1 ? TEXT("granny") : TestLine == 2 ? TEXT("brave") : TEXT("pink"); break;
+			case ESMStage::Packing: Name = bKitchenUnlocked ? TEXT("kitchen") : TEXT("code"); break;
+			case ESMStage::Kettle: if (!bShutterOpen) Name = TEXT("lever"); break;
+			case ESMStage::Patrol: if (bFootstepsTold) Name = TEXT("hide"); break;
+			case ESMStage::Blackout: Name = TEXT("shutter"); break;
+			case ESMStage::Control:
+				if (FudRefusals && !bFudPersuaded) Name = TEXT("trust");
+				else if (!bPowerOn) Name = TEXT("power");
+				else if (!bHasKey && !bAlarmArmed) Name = TEXT("key");
+				else if (!bAlarmArmed) Name = TEXT("alarm");
+				else if (!bValveOpen) Name = TEXT("wheel");
+				break;
+			default: break;
+			}
+			if (Name.IsEmpty()) return;
+			const FString Wav = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("SourceArt/Jam/Reel/Voice") / (Name + TEXT(".16k.wav")));
+			const double At = FPlatformTime::Seconds() - RecordingStart;
+			if (PC->SpeakRecorded(Wav))
+			{
+				++TestLine;
+				UE_LOG(LogSimpleminded, Log, TEXT("[Reel] caller %s at %.3f"), *Name, At);
+				UE_LOG(LogSimpleminded, Log, TEXT("[TEST] request %d: (voice) %s"), TestLine, *Name);
+			}
+			return;
+		}
+#endif
 		FString Request;
 		switch (Stage)
 		{

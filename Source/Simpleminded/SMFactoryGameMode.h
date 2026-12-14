@@ -225,7 +225,13 @@ protected:
 	FDelegateHandle CaptureHandle;
 	FString RecordingDir;
 	double RecordingStart = 0., NextCapture = 0.;
+	/** -smreel coverage: every stage camera the player is not looking through, recorded clean at 1080p. */
+	void CaptureCoverage();
+	double CoverPauseUntil = 0.;
+	FName CoverCamera;
 #endif
+	UPROPERTY(Transient) TMap<FName, TObjectPtr<class USceneCaptureComponent2D>> CoverCaptures;
+	UPROPERTY(Transient) TMap<FName, TObjectPtr<class UTextureRenderTarget2D>> CoverTargets;
 	FTimerHandle TestTimer;
 	// -smbench: fast dialogue bench (no walking/phone), all stages, logs intent/action/reply/latency per line.
 	void BenchTick();

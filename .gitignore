@@ -51,3 +51,6 @@ __pycache__/
 
 # Locally staged Tryll runtime
 /Server/
+
+# Alternative caller takes (kept locally)
+SourceArt/Jam/Reel/Takes/

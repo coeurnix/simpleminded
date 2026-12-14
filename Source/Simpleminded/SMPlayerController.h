@@ -42,6 +42,15 @@ public:
 	FString GetLiveTranscript() const { return LiveTranscript; }
 	FString GetMicProblem() const;
 
+#if !UE_BUILD_SHIPPING
+	// Reel capture: speak a recorded line through the real Tryll STT (Silero VAD + Parakeet),
+	// paced in real time like a held SPACE key. The transcript goes to Fud like any voice turn.
+	bool IsRecordedVoiceReady() const;
+	bool IsSpeakingRecorded() const { return bTalking || bAwaitingRecordedFinal; }
+	bool SpeakRecorded(const FString& WavPath);
+	FString LastRecordedTranscript;
+#endif
+
 	virtual void Tick(float DeltaSeconds) override;
 
 protected:
@@ -81,6 +90,15 @@ protected:
 
 	bool bTalking = false;
 	float MicLevel = 0.f;
+#if !UE_BUILD_SHIPPING
+	void TickRecordedVoice();
+	TSharedPtr<class FTryllVoiceInput> RecordedVoice;
+	bool bCreatingRecordedVoice = false;
+	bool bAwaitingRecordedFinal = false;
+	TArray<int16> RecordedPcm;
+	int32 RecordedSent = 0;
+	double RecordedStart = 0.0;
+#endif
 	FString LiveTranscript;
 	FString LastVoiceError;
 	float Pan = 0.f, Tilt = 0.f, FOV = 88.f;

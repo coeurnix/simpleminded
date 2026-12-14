@@ -319,6 +319,7 @@ FString SMFudScript::ExtractCode(const FString& GhostText)
 		{
 			if (W == TEXT("for")) Part = TEXT("4");
 			if (W == TEXT("to") || W == TEXT("too")) Part = TEXT("2");
+			if (W == TEXT("sven")) Part = TEXT("7");   // Parakeet hears a quick "seven" as the name
 		}
 		if (!Part.IsEmpty()) Digits += Part;
 		if (Part.IsEmpty() || i == Words.Num() - 1)
